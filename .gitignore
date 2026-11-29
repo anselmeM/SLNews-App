@@ -95,5 +95,8 @@ secrets.properties
 android/app/google-services.json.*
 !android/app/google-services.json.example
 
+# Partial file written while restoring the config atomically. Never stageable.
+android/app/.gs-*.tmp
+
 # Kotlin/Gradle session caches produced by the Android build.
 .kotlin/

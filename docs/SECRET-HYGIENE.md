@@ -24,12 +24,49 @@ blocked the original `google-services.json` commit at push time.
 
 ### CI trust model
 
-A pull request must not be able to weaken the scan that judges it. The workflow
-therefore fetches `.gitleaks.toml` from the **base branch** and scans the PR tree
-with those rules; changes to `.gitleaks.toml`, `scripts/check-exposure.ps1` or the
-workflow itself additionally need a maintainer to apply the `security-reviewed`
-label before the job can pass. The gitleaks binary is version- and
-checksum-pinned rather than pulled from a floating action tag.
+A pull request must not be able to weaken the scan that judges it, so the
+workflow runs on `pull_request_target`, which always executes the copy of
+`.github/workflows/secret-scan.yml` from the **base branch**. The pull-request
+tree is fetched into a separate worktree and only read as data - no script from
+the PR is executed.
+
+- The scan uses the base branch's `.gitleaks.toml`; a PR-supplied
+  `.gitleaksignore` cannot suppress findings because gitleaks is pointed at an
+  empty trusted ignore path.
+- Results are published as a `trusted-secret-scan` check run on the PR head SHA
+  (checks from a `pull_request_target` run would otherwise attach to the base
+  commit). Add that check to the required checks in branch protection so a PR
+  cannot merge without it.
+- Changes to `.github/workflows/secret-scan.yml`, `scripts/check-exposure.ps1`,
+  `scripts/check-secrets.ps1`, `.gitleaks.toml` or `.gitleaksignore` require a
+  `security-reviewed` label that is **newer than the head commit** - a label
+  granted for an earlier revision does not cover later changes. The workflow
+  subscribes to `labeled`/`unlabeled`, so applying the label reruns the gate.
+- `.github/CODEOWNERS` lists the same files, so "Require review from Code Owners"
+  can enforce a human review independently of the label.
+
+The remaining trust assumption is GitHub itself: a PR from a fork does not get
+repository secrets and workflow runs from forks require maintainer approval.
+
+### Project pinning and concurrent builds
+
+The restore script refuses a config whose `project_info.project_id` is not the
+expected one (`-ExpectedProjectId`, the `SLNEWS_FIREBASE_PROJECT_ID` environment
+variable, or `slnews-prod` by default). That matters on the no-secret path, where
+a stale but structurally valid config from another Firebase project would
+otherwise be accepted and packaged.
+
+`scripts/build_apk.ps1` and `scripts/build_aab.ps1` hold an exclusive lock for the
+restore-and-build section, so two builds in the same checkout cannot swap
+`android/app/google-services.json` under each other. Builds in separate checkouts
+are independent.
+
+### Atomic restore, no partial files
+
+The config is written to a temporary file in the same directory and installed
+with `File.Replace`, which is atomic on NTFS; a failed replace leaves the previous
+file untouched and the temporary file is removed in a `finally`. The temporary
+name (`.gs-*.tmp`) is git-ignored as a second line of defence.
 
 ## Running it locally
 

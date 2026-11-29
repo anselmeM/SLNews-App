@@ -18,13 +18,12 @@ paths = [
 ]
 
 # The Firebase Android client API key is public by design and already present in
-# history. Allowlist that exact value only (matched against the secret), so every
-# other secret type - including a different Google API key - is still reported.
-# gitleaks matches allowlist entries literally, so this has to be the key string;
-# scripts/check-secrets.ps1 exempts only the Google API key pattern in this file.
+# history. Allowlist that exact value only (anchored, matched against the
+# secret), so a longer secret that merely contains it, and any other secret in
+# the same file, is still reported.
 [[allowlists]]
 description = "Exposed client-side Firebase API key (app-restricted, public by design)"
 regexes = [
-  '''AIzaSyA-ZBEtGoqZrUn2jPKvqaZ3IjvoFdFS8Cs''',
+  '''^AIzaSyA-ZBEtGoqZrUn2jPKvqaZ3IjvoFdFS8Cs$''',
 ]
 regexTarget = 'secret'

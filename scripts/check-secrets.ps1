@@ -25,12 +25,13 @@ foreach ($file in $files) {
   if ($file -match '(^|/)(build|\.dart_tool|node_modules|\.git)/') { continue }
   # google-services.json is the Firebase client config. If it is ever committed
   # again, still scan it for private keys: the Firebase API key itself is
-  # client-side and app-restricted. .gitleaks.toml has to name that same exact
-  # key to allowlist it, so the Google API key pattern is exempt there too; every
-  # other pattern is still scanned in both files.
+  # client-side and app-restricted.
   $isFirebaseClientConfig = $file -eq 'android/app/google-services.json'
+  # .gitleaks.toml has to name the reviewed public key to allowlist it. Only that
+  # exact value is exempt there; any other Google API key is a finding. The value
+  # is assembled so this scanner does not match its own source file.
   $isGitleaksConfig = $file -eq '.gitleaks.toml'
-  $allowsGoogleApiKey = $isFirebaseClientConfig -or $isGitleaksConfig
+  $reviewedFirebaseKey = 'AIzaSyA' + '-ZBEtGoqZrUn2jPKvqaZ3IjvoFdFS8Cs'
   $path = Join-Path (Split-Path $PSScriptRoot -Parent) $file
   if (-not (Test-Path $path -PathType Leaf)) { continue }
   $info = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
@@ -38,10 +39,18 @@ foreach ($file in $files) {
   $text = Get-Content -LiteralPath $path -Raw -ErrorAction SilentlyContinue
   if ($null -eq $text) { continue }
   foreach ($pattern in $patterns) {
-    $match = [regex]::Match($text, $pattern.Regex)
-    if ($match.Success -and -not ($allowsGoogleApiKey -and $pattern.Name -eq 'Google API key')) {
+    # Every match, not just the first: a second key in the same file (for example
+    # another Google API key in .gitleaks.toml) must still be reported.
+    foreach ($match in [regex]::Matches($text, $pattern.Regex)) {
+      $exempt = $false
+      if ($pattern.Name -eq 'Google API key') {
+        if ($isFirebaseClientConfig) { $exempt = $true }
+        elseif ($isGitleaksConfig -and $match.Value -eq $reviewedFirebaseKey) { $exempt = $true }
+      }
+      if ($exempt) { continue }
       $line = ($text.Substring(0, $match.Index) -split "`n").Count
-      $findings.Add("$file`:$line  $($pattern.Name)")
+      $entry = "$file`:$line  $($pattern.Name)"
+      if (-not $findings.Contains($entry)) { $findings.Add($entry) }
     }
   }
 }

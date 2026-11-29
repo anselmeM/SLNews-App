@@ -97,41 +97,58 @@ $defineArgs += '--dart-define=SLNEWS_RELEASE=slnews-mobile@' + $version
 
 # Always validate: a stale or placeholder config must not ship, even when the
 # destination file already exists.
-& "$PSScriptRoot/restore_google_services.ps1" -RequireReal
-if ($LASTEXITCODE -ne 0) {
-    throw 'Firebase config is missing, corrupt or the non-secret placeholder. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 and re-run (scripts/restore_google_services.ps1 -RequireReal).'
+# Serialize restore+build so two builds in one checkout cannot swap
+# android/app/google-services.json under each other before Gradle reads it.
+$lockPath = Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + [Math]::Abs($root.ToLowerInvariant().GetHashCode()) + '.lock')
+$buildLock = $null
+$lockDeadline = (Get-Date).AddMinutes(15)
+while (-not $buildLock) {
+    try { $buildLock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
+    catch [System.IO.IOException] {
+        if ((Get-Date) -gt $lockDeadline) { throw "Timed out waiting for another build in this checkout (lock: $lockPath)." }
+        Start-Sleep -Seconds 2
+    }
 }
 
-Write-Host 'Building app bundle...' -ForegroundColor Cyan
-& $flutter build appbundle --release @defineArgs
-if ($LASTEXITCODE -ne 0) { throw 'flutter build appbundle failed.' }
+try {
+    # Always validate: a stale, placeholder or wrong-project config must not ship.
+    try { & "$PSScriptRoot/restore_google_services.ps1" -RequireReal }
+    catch { throw "Firebase config is missing, corrupt, stale or from the wrong project: $($_.Exception.Message)" }
 
-$built = Join-Path $root 'build\app\outputs\bundle\release\app-release.aab'
-if (-not (Test-Path $built)) { throw "Expected bundle not found at $built" }
+    Write-Host 'Building app bundle...' -ForegroundColor Cyan
+    & $flutter build appbundle --release @defineArgs
+    if ($LASTEXITCODE -ne 0) { throw 'flutter build appbundle failed.' }
 
-$dist = Join-Path $root 'build\dist'
-New-Item -ItemType Directory -Path $dist -Force | Out-Null
-$target = Join-Path $dist ("SLNews-{0}-{1}.aab" -f $versionName, $versionCode)
-Copy-Item $built $target -Force
+    $built = Join-Path $root 'build\app\outputs\bundle\release\app-release.aab'
+    if (-not (Test-Path $built)) { throw "Expected bundle not found at $built" }
 
-$size = [math]::Round((Get-Item $target).Length / 1MB, 1)
-$hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
+    $dist = Join-Path $root 'build\dist'
+    New-Item -ItemType Directory -Path $dist -Force | Out-Null
+    $target = Join-Path $dist ("SLNews-{0}-{1}.aab" -f $versionName, $versionCode)
+    Copy-Item $built $target -Force
 
-Write-Host ''
-Write-Host "AAB: $target"
-Write-Host "  version : $versionName ($versionCode)"
-Write-Host "  size    : $size MB"
-Write-Host "  sha256  : $hash"
+    $size = [math]::Round((Get-Item $target).Length / 1MB, 1)
+    $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
 
-# Verify the jar signature rather than the APK signature: an AAB is a jar.
-$jarsigner = Get-Command jarsigner -ErrorAction SilentlyContinue
-if ($jarsigner) {
-    $verify = & $jarsigner -verify $target 2>&1
-    $verified = ($verify | Select-String -Pattern 'jar verified' -Quiet)
-    Write-Host ("  signing : " + $(if ($verified) { 'verified' } else { 'NOT VERIFIED - inspect before upload' }))
-} else {
-    Write-Host '  signing : jarsigner not on PATH, upload signature not checked here'
+    Write-Host ''
+    Write-Host "AAB: $target"
+    Write-Host "  version : $versionName ($versionCode)"
+    Write-Host "  size    : $size MB"
+    Write-Host "  sha256  : $hash"
+
+    # Verify the jar signature rather than the APK signature: an AAB is a jar.
+    $jarsigner = Get-Command jarsigner -ErrorAction SilentlyContinue
+    if ($jarsigner) {
+        $verify = & $jarsigner -verify $target 2>&1
+        $verified = ($verify | Select-String -Pattern 'jar verified' -Quiet)
+        Write-Host ("  signing : " + $(if ($verified) { 'verified' } else { 'NOT VERIFIED - inspect before upload' }))
+    } else {
+        Write-Host '  signing : jarsigner not on PATH, upload signature not checked here'
+    }
+
+    Write-Host ''
+    Write-Host 'Next: Play Console -> Testing -> Internal testing -> Create new release and upload this .aab.'
 }
-
-Write-Host ''
-Write-Host 'Next: Play Console -> Testing -> Internal testing -> Create new release and upload this .aab.'
+finally {
+    if ($buildLock) { $buildLock.Dispose() }
+}

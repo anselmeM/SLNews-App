@@ -13,13 +13,13 @@
       3. FIREBASE_GOOGLE_SERVICES_JSON_BASE64=... in the git-ignored .env.local
 
     With a secret available the destination is always checked: an identical file is
-    left alone, a missing/placeholder/stale file is rewritten atomically. Without a
-    secret the existing file is validated instead, and a placeholder or corrupt file
-    fails. -RequireReal is the build-script mode: it never accepts a placeholder and
-    it replaces a stale config even without -Force.
+    left alone, a missing/placeholder/stale/wrong-project file is rewritten
+    atomically. Without a secret the existing file is validated instead, and a
+    placeholder, wrong project or corrupt file fails. -RequireReal is the build
+    mode: it replaces a stale config even without -Force.
 
-    The API key is never printed: only the project id, package name and a masked
-    app id are.
+    Every success path returns to the caller (it does not call exit), so a build
+    script that invokes this keeps running. Failures throw.
 
 .PARAMETER Base64
     Base64 of the google-services.json bytes. Prefer the environment variable or
@@ -30,8 +30,13 @@
     -RequireReal was not passed.
 
 .PARAMETER RequireReal
-    Build-script mode. A placeholder, corrupt or missing config fails the run; a
-    file that differs from the supplied secret is replaced without needing -Force.
+    Build mode. A placeholder, wrong project, corrupt or missing config throws; a
+    file that differs from the supplied secret is replaced without -Force.
+
+.PARAMETER ExpectedProjectId
+    Firebase project the config must belong to. Defaults to the
+    SLNEWS_FIREBASE_PROJECT_ID environment variable, then 'slnews-prod'. Pass an
+    empty string to skip the project check.
 
 .PARAMETER Path
     Destination, relative to the repository root. Defaults to
@@ -52,6 +57,7 @@ param(
     [string] $Base64,
     [switch] $Force,
     [switch] $RequireReal,
+    [string] $ExpectedProjectId,
     [string] $Path = 'android/app/google-services.json'
 )
 
@@ -62,7 +68,7 @@ $relative = $Path -replace '\\', '/'
 
 function Fail([string] $message) {
     Write-Host $message -ForegroundColor Red
-    exit 1
+    throw $message
 }
 
 function Get-AppId {
@@ -71,18 +77,6 @@ function Get-AppId {
     $match = Select-String -Path $gradleFile -Pattern 'applicationId\s*=\s*"([^"]+)"' | Select-Object -First 1
     if ($match) { return $match.Matches[0].Groups[1].Value }
     return $null
-}
-
-function Assert-Config($config) {
-    if (-not $config.project_info -or -not $config.project_info.project_id) {
-        Fail 'The config has no project_info.project_id: this does not look like google-services.json.'
-    }
-    if ($config.project_info.project_id -eq 'slnews-placeholder') {
-        Fail 'That value is the placeholder config, not the real Firebase project. Use the FIREBASE_GOOGLE_SERVICES_JSON_BASE64 repository secret.'
-    }
-    if (-not $config.client -or @($config.client).Count -lt 1) {
-        Fail 'The config has no client entries: this does not look like google-services.json.'
-    }
 }
 
 function Select-Client($config, [string] $appId) {
@@ -96,6 +90,28 @@ function Select-Client($config, [string] $appId) {
     Fail "No client entry for applicationId '$appId' in the config (found: $found)."
 }
 
+function Assert-Config($config, [string] $appId, [string] $expectedProjectId) {
+    if (-not $config.project_info -or -not $config.project_info.project_id) {
+        Fail 'The config has no project_info.project_id: this does not look like google-services.json.'
+    }
+    $projectId = $config.project_info.project_id
+    if ($projectId -eq 'slnews-placeholder') {
+        Fail 'That value is the placeholder config, not the real Firebase project. Use the FIREBASE_GOOGLE_SERVICES_JSON_BASE64 repository secret.'
+    }
+    if ($expectedProjectId -and $projectId -ne $expectedProjectId) {
+        Fail "Wrong Firebase project: the config is for '$projectId' but this build expects '$expectedProjectId'."
+    }
+    if (-not $config.client -or @($config.client).Count -lt 1) {
+        Fail 'The config has no client entries: this does not look like google-services.json.'
+    }
+    $client = Select-Client $config $appId
+    $packageName = $client.client_info.android_client_info.package_name
+    if ($appId -and $packageName -ne $appId) {
+        Fail "Package mismatch: the config is for '$packageName' but the app's applicationId is '$appId'."
+    }
+    return $client
+}
+
 function Get-BytesHash([byte[]] $data) {
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return [Convert]::ToBase64String($sha.ComputeHash($data)) }
@@ -106,11 +122,13 @@ function Write-FileAtomic([string] $destination, [byte[]] $data) {
     $directory = Split-Path -Parent $destination
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
     $temp = Join-Path $directory ('.gs-' + [guid]::NewGuid().ToString('N') + '.tmp')
-    [IO.File]::WriteAllBytes($temp, $data)
     try {
+        [IO.File]::WriteAllBytes($temp, $data)
         if (Test-Path $destination) {
-            try { [IO.File]::Replace($temp, $destination, $null) }
-            catch { Move-Item -Force -LiteralPath $temp -Destination $destination }
+            # Same-directory replace is atomic on NTFS; a failed replace leaves the
+            # previous file untouched, which is why there is no delete-then-move
+            # fallback here.
+            [IO.File]::Replace($temp, $destination, $null)
         } else {
             Move-Item -LiteralPath $temp -Destination $destination
         }
@@ -121,6 +139,10 @@ function Write-FileAtomic([string] $destination, [byte[]] $data) {
 }
 
 $appId = Get-AppId
+if (-not $ExpectedProjectId) {
+    $ExpectedProjectId = $env:SLNEWS_FIREBASE_PROJECT_ID
+    if (-not $ExpectedProjectId) { $ExpectedProjectId = 'slnews-prod' }
+}
 
 # --- resolve the secret ----------------------------------------------------
 if (-not $Base64) { $Base64 = $env:FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }
@@ -137,8 +159,6 @@ if (-not $Base64) {
 }
 
 if (-not $Base64) {
-    # No secret: validate whatever is on disk. Build scripts use -RequireReal so a
-    # placeholder or corrupt file can never reach Gradle.
     if (-not (Test-Path $target)) {
         Fail @"
 No Firebase config source found and $relative does not exist.
@@ -153,11 +173,10 @@ Provide it one of these ways:
     $existing = $null
     try { $existing = Get-Content $target -Raw | ConvertFrom-Json }
     catch { Fail "$relative is not valid JSON; delete it or restore it from the secret." }
-    Assert-Config $existing
-    $client = Select-Client $existing $appId
+    $client = Assert-Config $existing $appId $ExpectedProjectId
     $packageName = $client.client_info.android_client_info.package_name
     Write-Host "$relative validated (project $($existing.project_info.project_id), package $packageName)." -ForegroundColor Green
-    exit 0
+    return
 }
 
 # --- decode and validate the supplied secret ------------------------------
@@ -188,8 +207,7 @@ if ($wasUtf16) {
 try { $config = $json | ConvertFrom-Json }
 catch { Fail 'The decoded Firebase config is not valid JSON.' }
 
-Assert-Config $config
-$client = Select-Client $config $appId
+$client = Assert-Config $config $appId $ExpectedProjectId
 $configPackage = $client.client_info.android_client_info.package_name
 
 # --- converge the destination on the secret -------------------------------
@@ -197,13 +215,13 @@ if (Test-Path $target) {
     $existingBytes = [IO.File]::ReadAllBytes($target)
     if ((Get-BytesHash $existingBytes) -eq (Get-BytesHash $bytes)) {
         Write-Host "$relative already matches the supplied secret (project $($config.project_info.project_id), package $configPackage)." -ForegroundColor Green
-        exit 0
+        return
     }
     if (-not $Force -and -not $RequireReal) {
         Write-Host "$relative exists but differs from the supplied secret; leaving it untouched (use -Force to replace)." -ForegroundColor Yellow
-        exit 0
+        return
     }
-    Write-Host 'Replacing the existing Firebase config (placeholder, stale or forced).' -ForegroundColor Yellow
+    Write-Host 'Replacing the existing Firebase config (placeholder, stale, wrong project or forced).' -ForegroundColor Yellow
 }
 
 Write-FileAtomic $target $bytes
@@ -213,4 +231,4 @@ Write-Host "Restored $relative" -ForegroundColor Green
 Write-Host "  project : $($config.project_info.project_id)"
 Write-Host "  package : $configPackage"
 Write-Host "  app id  : $maskedAppId"
-exit 0
+return
