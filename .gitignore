@@ -77,3 +77,23 @@ android/build/
 # Machine-local orientation note (which SLNews repo is canonical). Kept on disk
 # for local context; not tracked, because the READMEs already say what it says.
 _ACTIVE_PROJECT.md
+
+# Credential material at the repository root. android/.gitignore covers the app
+# keystore, but a file created at the root (or by a tool that does not honour the
+# nested rules) must not become committable either.
+*.jks
+*.keystore
+*.p12
+*.pfx
+secrets.properties
+
+# Other env variants. .env.local is covered above; keep the checked-in example.
+.env.*
+!.env.local.example
+
+# Firebase config backups written by editors or scripts; keep the placeholder.
+android/app/google-services.json.*
+!android/app/google-services.json.example
+
+# Kotlin/Gradle session caches produced by the Android build.
+.kotlin/

@@ -1,0 +1,101 @@
+# Secret hygiene and exposure checks
+
+`.gitignore` is not a security control for things that already happened. It only
+affects **untracked** files: it does not untrack a file that is already in the
+index, and it cannot touch history at all. The Firebase client config in this
+repository is the worked example - committed in `fa69f9c`, deleted from tracking
+in `27f2477`, and still readable in public history today.
+
+This page describes the four layers that now check for that class of mistake and
+what to do when one fires.
+
+## The layers
+
+| Layer | Runs | What it catches |
+| --- | --- | --- |
+| `scripts/check-secrets.ps1` | `scripts/build_apk.ps1` (release builds) | Token-shaped strings in tracked working-tree files |
+| `scripts/check-exposure.ps1` | Locally, on demand | Tracked-but-ignored files, ignore-rule gaps, new sensitive paths in history, and gitleaks over tree + history |
+| `.github/workflows/secret-scan.yml` | Every push to `master` and every PR | The same exposure checks, with a checksum-pinned gitleaks binary |
+| GitHub secret scanning + push protection | Server side, on push | Known provider token formats and blocked pushes before they land |
+
+Enable the last one in **Settings -> Code security and analysis**: *Secret
+scanning* and *Push protection* are free for public repositories and would have
+blocked the original `google-services.json` commit at push time.
+
+## Running it locally
+
+```powershell
+# No binary required: checks tracked/ignored files and history paths.
+powershell -NoProfile -File scripts/check-exposure.ps1 -SkipGitleaks
+
+# Full run. gitleaks is optional; set GITLEAKS_PATH or put it on PATH.
+powershell -NoProfile -File scripts/check-exposure.ps1
+```
+
+The script exits non-zero on any failure, so it can be used in a pre-push hook:
+
+```powershell
+# .git/hooks/pre-push
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-exposure.ps1
+```
+
+gitleaks binaries are published at
+<https://github.com/gitleaks/gitleaks/releases>; CI uses `8.30.1` with its
+SHA-256 pinned. `.gitleaks.toml` extends the default rules and allowlists only
+the reviewed client-side config and generated/shipped artefacts - every other
+finding fails the build.
+
+## Reviewed entries in history
+
+`scripts/check-exposure.ps1` fails when a *new* sensitive path appears in
+history. The entries below were reviewed and are listed for information; adding
+one to `$knownHistory` should be a deliberate, reviewed change.
+
+| Path | Why it is accepted |
+| --- | --- |
+| `android/app/google-services.json` | Firebase Android client config. The API key is client-side and restricted by package + signing certificate; it is still exposed in history, so restrictions matter (see [INTEGRATIONS.md](INTEGRATIONS.md#4-firebase-push-notifications)) |
+| `SLNews-1.0.0+43.aab` | Removed release artefact, still in history (71 MB) |
+| `SLNews-1.0.0-43.apk` | Removed release artefact, still in history (77 MB) |
+
+The two artefacts are also why `.git` is ~144 MB. Purging them needs a
+`git filter-repo` rewrite plus a force-push, which invalidates every clone; it
+is a deliberate decision, not routine hygiene.
+
+## Decision log
+
+**2026-11-28 — the leaked Android API key.** The public history still contains
+`android/app/google-services.json` and two signed release artefacts. After review:
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Rotate the key? | **No** | A replacement is equally extractable from the next APK and equally spoofable at the header level, so the steady state does not change. The package + SHA-1 restriction is the control, not the key value. Revisit only if a compliance rule demands revocation of the leaked credential. |
+| Rewrite history to drop the blobs? | **Not now** | It invalidates every clone and needs a force-push for little gain once the key is restricted; the 148 MB of artefacts is the main cost. Revisit if the repository's audience or a compliance requirement changes. |
+| Make the repository private? | **No** | Private does not revoke what was already cloned, and it costs the free Actions minutes plus the free secret scanning and push protection that public repositories receive. The code being public is intentional. |
+| What is in place instead? | Restrictions + scanning | The Android key is restricted to `com.slnews.mobile` with the upload and debug SHA-1s and the 27 Firebase API targets; GitHub secret scanning and push protection are enabled; `secret-scan.yml` runs gitleaks over the full history on every push and PR. |
+
+**Before the first Play release:** add the Play App Signing SHA-1 to that key
+(see [INTEGRATIONS.md](INTEGRATIONS.md#api-key-restrictions)) or production FCM
+breaks. Residual risk after the restriction is quota/budget abuse, so a Cloud
+Billing budget alert is recommended rather than optional.
+
+## If something leaks
+
+1. **Revoke or rotate first** - assume the value is already public.
+2. **Untrack, do not just ignore**:
+   ```powershell
+   git rm --cached path/to/file
+   ```
+   and add the path to `.gitignore` (plus the matching rule to
+   `scripts/check-exposure.ps1`'s coverage list if it is a new class).
+3. **Decide on history.** Rewriting removes it from future clones but breaks
+   existing ones; for client-side identifiers, restricting the key and using
+   App Check is usually the better trade.
+4. **Update the known list only after review** so the ratchet keeps meaning
+   something.
+
+## Known gaps this does not cover
+
+- Secrets pasted into CI logs, issues, or PR comments (not in git).
+- Values encrypted in a local keystore that is itself ignored - a lost keystore
+  is an availability problem, not an exposure one.
+- Provider-side revocation: rotating a leaked key is a manual console step.

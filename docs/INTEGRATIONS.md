@@ -188,6 +188,57 @@ build should pass the origin explicitly rather than trust the default: a wrong
 origin degrades to "sync silently does nothing". Signed-out readers keep using
 device-local storage exactly as before.
 
+## 4. Firebase (push notifications)
+
+FCM needs the Android client config at `android/app/google-services.json`. That
+file is deliberately untracked: the API key is client-side by design, but the file
+identifies the production project and app, so it is injected at build time rather
+than committed.
+
+| Context | How the config is supplied |
+| --- | --- |
+| CI | `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` repository secret, decoded before the Gradle build; PR builds fall back to the non-secret placeholder |
+| Local release build | `scripts/restore_google_services.ps1` reads the same base64 from the environment or the git-ignored `.env.local` |
+| Public builds, no config | `android/app/google-services.json.example`; push registration stays disabled and the app degrades gracefully |
+
+```powershell
+# Once per machine, with the secret value provided by your secret manager.
+$env:FIREBASE_GOOGLE_SERVICES_JSON_BASE64 = '<base64 of google-services.json>'
+powershell -NoProfile -File scripts/restore_google_services.ps1 -Force
+```
+
+`scripts/build_apk.ps1` and `scripts/build_aab.ps1` call the restore step
+automatically when the file is absent, so the secret never has to appear in a
+build command. The script validates the JSON, rejects the placeholder and refuses
+a config whose package name differs from the app's `applicationId`.
+
+### API key restrictions
+
+The Android key (`Android key (auto created by Firebase)`, `43df5a2c-…` in
+`slnews-prod`) is restricted to package `com.slnews.mobile` with the upload-key
+and debug SHA-1s, while keeping the key's 27 Firebase API targets. Two rules
+follow from that:
+
+- **Before the first Play release**, add the Play App Signing SHA-1 (Play Console
+  → Setup → App signing) with the same command, or FCM breaks for Play installs
+  because Google re-signs the bundle with its own certificate.
+- **Rotating the key** means replacing `client[0].api_key[0].current_key`, and the
+  replacement must carry the same app + API restrictions.
+
+```powershell
+gcloud services api-keys update <key-uid> --project=slnews-prod `
+  --allowed-application="sha1_fingerprint=<SHA1>,package_name=com.slnews.mobile" `
+  --append
+```
+
+`--append` merges with the existing restrictions instead of replacing them, so
+the API targets survive. Omitting it would silently drop them.
+
+Note on history: the real config was committed before commit `27f2477` removed it,
+so it remains readable in this public repository's history. Firebase keys are
+restricted by package name and signing certificate, but if that exposure is not
+acceptable, restrict or rotate the key in the Google Cloud console.
+
 ## Roadmap
 
 | Step | State |

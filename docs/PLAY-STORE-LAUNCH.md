@@ -199,6 +199,11 @@ Before a public release:
    warns and runs anonymously).
 4. Sign in on a device, then confirm a `MobileDevice` row exists for that
    reader — that row is what the token fan-out uses.
+5. Add the **Play App Signing SHA-1** to the Android API key in `slnews-prod`
+   (Play Console → Setup → App signing) and send a test push before announcing
+   the release. Play re-signs the bundle with Google's certificate, so a key
+   restricted to the upload key alone locks out production FCM. Command and
+   rationale: [INTEGRATIONS.md](INTEGRATIONS.md#api-key-restrictions).
 
 ### B11. HTTPS App Links — **code ready, waiting for the domain**
 The manifest now declares `slnews://article/<id>` and
