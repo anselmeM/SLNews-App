@@ -43,17 +43,26 @@ the PR is executed.
   cannot merge without it. Completion retries and fails loudly if GitHub rejects
   it, leaving the check in progress (fail-closed).
 - Changes to `.github/workflows/secret-scan.yml`, `.github/CODEOWNERS`,
-  `scripts/check-exposure.ps1`, `scripts/check-secrets.ps1`,
+  `.gitguardian.yaml`, `scripts/check-exposure.ps1`, `scripts/check-secrets.ps1`,
   `scripts/restore_google_services.ps1`, `.gitleaks.toml` or `.gitleaksignore`
-  require a `security-reviewed` label that is currently applied and was applied
-  **after the head commit arrived** (GitHub's timeline event, not the commit's
-  self-reported timestamp). The label must come from a repository
-  admin/maintainer, so a contributor with label rights cannot self-approve. The
-  workflow subscribes to `labeled`/`unlabeled`/`edited`, so applying or removing
-  the label, or retargeting the PR, reruns the gate.
-- `.github/CODEOWNERS` covers the same files - including itself and
-  `.gitleaksignore` - so "Require review from Code Owners" can enforce a human
-  review independently of the label.
+  require a `security-reviewed` label that is **currently applied** (exact label
+  match, not substring) and was applied **after the head commit arrived** -
+  GitHub's `committed` timeline event, matched by `commit_id`, not the commit's
+  self-reported timestamp - and after the latest `base_ref_changed` event if the
+  PR was retargeted. Every timeline page is read, and the guard fails closed if
+  the head arrival time is unavailable.
+- **Actor verification is deliberately not attempted.** `GITHUB_TOKEN` cannot
+  read collaborator permissions (the endpoint requires Administration read), so
+  the previous check failed closed for everyone. Only users with write or triage
+  access can apply a label, and this repository currently has a single admin
+  collaborator. If more collaborators are added, enable "Require review from
+  Code Owners" so the protection no longer depends on a label.
+- Removing the label triggers the `unlabeled` run, which fails the required
+  `trusted-secret-scan` check on the same head SHA; do not merge until that run
+  finishes.
+- `.github/CODEOWNERS` covers the same files - including itself,
+  `.gitguardian.yaml` and `.gitleaksignore` - so "Require review from Code
+  Owners" can enforce a human review independently of the label.
 
 The remaining trust assumption is GitHub itself: a PR from a fork does not get
 repository secrets and workflow runs from forks require maintainer approval.
@@ -63,7 +72,14 @@ repository secrets and workflow runs from forks require maintainer approval.
 `.gitguardian.yaml` ignores `.gitleaks.toml` because that file has to name the
 already-public Firebase Android client API key in order to allowlist it. The value
 is client-side by design, app-restricted (package + signing certificate) and
-already present in this repository's history; it is not a server credential.
+already present in this repository's history; it is not a server credential. The
+ignore file is itself protected tooling: a PR that broadens it needs the same
+review as the scanner.
+
+`scripts/check-secrets.ps1` also scans the git-ignored working-tree
+`android/app/google-services.json` when it exists, since that file - not the
+tracked list - is what the build packages. Only the reviewed key is exempt there;
+any other Google API key in it fails the release build.
 
 ### Project pinning and concurrent builds
 

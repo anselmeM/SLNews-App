@@ -18,6 +18,12 @@ $files = @(git -C $root ls-files)
 if ($LASTEXITCODE -ne 0) {
   throw "git ls-files failed in $root"
 }
+# The working-tree Firebase config is git-ignored, so git ls-files never lists
+# it - but it is exactly what the build packages. Scan it when present.
+$localFirebaseConfig = 'android/app/google-services.json'
+if ((Test-Path (Join-Path $root $localFirebaseConfig)) -and ($files -notcontains $localFirebaseConfig)) {
+  $files += $localFirebaseConfig
+}
 $findings = New-Object System.Collections.Generic.List[string]
 foreach ($file in $files) {
   $file = "$file".Trim()
