@@ -1,0 +1,8 @@
+version: 2
+secret:
+  ignored-paths:
+    # .gitleaks.toml has to name the reviewed, already-public Firebase Android
+    # client API key to allowlist it. The key is client-side by design, is
+    # app-restricted (package + signing certificate) and is already in this
+    # repository's history; see docs/SECRET-HYGIENE.md.
+    - .gitleaks.toml

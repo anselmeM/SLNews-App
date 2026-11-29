@@ -25,6 +25,27 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+function Get-BuildLockPath([string] $checkout) {
+    # Stable across processes; String.GetHashCode() is randomised per process.
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($checkout.ToLowerInvariant())) }
+    finally { $sha.Dispose() }
+    $hex = ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+    return Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + $hex.Substring(0, 16) + '.lock')
+}
+
+function Lock-Build([string] $checkout, [int] $timeoutMinutes = 15) {
+    $path = Get-BuildLockPath $checkout
+    $deadline = (Get-Date).AddMinutes($timeoutMinutes)
+    while ($true) {
+        try { return [IO.File]::Open($path, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch [System.IO.IOException] {
+            if ((Get-Date) -gt $deadline) { throw "Timed out waiting for another build in this checkout (lock: $path)." }
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
 $flutter = $null
 $cmd = Get-Command flutter -ErrorAction SilentlyContinue
 if ($cmd) { $flutter = $cmd.Source }
@@ -95,24 +116,14 @@ if ($env:CLERK_PUBLISHABLE_KEY) {
 
 $defineArgs += '--dart-define=SLNEWS_RELEASE=slnews-mobile@' + $version
 
-# Always validate: a stale or placeholder config must not ship, even when the
-# destination file already exists.
 # Serialize restore+build so two builds in one checkout cannot swap
 # android/app/google-services.json under each other before Gradle reads it.
-$lockPath = Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + [Math]::Abs($root.ToLowerInvariant().GetHashCode()) + '.lock')
-$buildLock = $null
-$lockDeadline = (Get-Date).AddMinutes(15)
-while (-not $buildLock) {
-    try { $buildLock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
-    catch [System.IO.IOException] {
-        if ((Get-Date) -gt $lockDeadline) { throw "Timed out waiting for another build in this checkout (lock: $lockPath)." }
-        Start-Sleep -Seconds 2
-    }
-}
+# String.GetHashCode() is randomised per process, so hash the path instead.
+$buildLock = Lock-Build $root
 
 try {
     # Always validate: a stale, placeholder or wrong-project config must not ship.
-    try { & "$PSScriptRoot/restore_google_services.ps1" -RequireReal }
+    try { & "$PSScriptRoot/restore_google_services.ps1" -RequireReal -LockHeld }
     catch { throw "Firebase config is missing, corrupt, stale or from the wrong project: $($_.Exception.Message)" }
 
     Write-Host 'Building app bundle...' -ForegroundColor Cyan

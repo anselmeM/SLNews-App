@@ -57,6 +57,7 @@ param(
     [string] $Base64,
     [switch] $Force,
     [switch] $RequireReal,
+    [switch] $LockHeld,
     [string] $ExpectedProjectId,
     [string] $Path = 'android/app/google-services.json'
 )
@@ -118,6 +119,28 @@ function Get-BytesHash([byte[]] $data) {
     finally { $sha.Dispose() }
 }
 
+function Get-BuildLockPath([string] $checkout) {
+    # A stable hash: String.GetHashCode() is randomised per process in .NET, so it
+    # cannot identify the same checkout across two build processes.
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($checkout.ToLowerInvariant())) }
+    finally { $sha.Dispose() }
+    $hex = ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+    return Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + $hex.Substring(0, 16) + '.lock')
+}
+
+function Lock-Build([string] $checkout, [int] $timeoutMinutes = 15) {
+    $path = Get-BuildLockPath $checkout
+    $deadline = (Get-Date).AddMinutes($timeoutMinutes)
+    while ($true) {
+        try { return [IO.File]::Open($path, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch [System.IO.IOException] {
+            if ((Get-Date) -gt $deadline) { throw "Timed out waiting for another build in this checkout (lock: $path)." }
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
 function Write-FileAtomic([string] $destination, [byte[]] $data) {
     $directory = Split-Path -Parent $destination
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
@@ -139,7 +162,9 @@ function Write-FileAtomic([string] $destination, [byte[]] $data) {
 }
 
 $appId = Get-AppId
-if (-not $ExpectedProjectId) {
+# An omitted -ExpectedProjectId takes the environment/default; an explicitly
+# empty string means "skip the project check".
+if (-not $PSBoundParameters.ContainsKey('ExpectedProjectId')) {
     $ExpectedProjectId = $env:SLNEWS_FIREBASE_PROJECT_ID
     if (-not $ExpectedProjectId) { $ExpectedProjectId = 'slnews-prod' }
 }
@@ -211,24 +236,34 @@ $client = Assert-Config $config $appId $ExpectedProjectId
 $configPackage = $client.client_info.android_client_info.package_name
 
 # --- converge the destination on the secret -------------------------------
-if (Test-Path $target) {
-    $existingBytes = [IO.File]::ReadAllBytes($target)
-    if ((Get-BytesHash $existingBytes) -eq (Get-BytesHash $bytes)) {
-        Write-Host "$relative already matches the supplied secret (project $($config.project_info.project_id), package $configPackage)." -ForegroundColor Green
-        return
+# A standalone restore takes the same lock builds hold, so it cannot replace the
+# config between a build's validation and Gradle reading it. A build that already
+# holds the lock passes -LockHeld instead of deadlocking on itself.
+$restoreLock = $null
+if (-not $LockHeld) { $restoreLock = Lock-Build $projectRoot }
+try {
+    if (Test-Path $target) {
+        $existingBytes = [IO.File]::ReadAllBytes($target)
+        if ((Get-BytesHash $existingBytes) -eq (Get-BytesHash $bytes)) {
+            Write-Host "$relative already matches the supplied secret (project $($config.project_info.project_id), package $configPackage)." -ForegroundColor Green
+            return
+        }
+        if (-not $Force -and -not $RequireReal) {
+            Write-Host "$relative exists but differs from the supplied secret; leaving it untouched (use -Force to replace)." -ForegroundColor Yellow
+            return
+        }
+        Write-Host 'Replacing the existing Firebase config (placeholder, stale, wrong project or forced).' -ForegroundColor Yellow
     }
-    if (-not $Force -and -not $RequireReal) {
-        Write-Host "$relative exists but differs from the supplied secret; leaving it untouched (use -Force to replace)." -ForegroundColor Yellow
-        return
-    }
-    Write-Host 'Replacing the existing Firebase config (placeholder, stale, wrong project or forced).' -ForegroundColor Yellow
+
+    Write-FileAtomic $target $bytes
+
+    $maskedAppId = $client.client_info.mobilesdk_app_id -replace ':\d+:', ':<project-number>:'
+    Write-Host "Restored $relative" -ForegroundColor Green
+    Write-Host "  project : $($config.project_info.project_id)"
+    Write-Host "  package : $configPackage"
+    Write-Host "  app id  : $maskedAppId"
+    return
 }
-
-Write-FileAtomic $target $bytes
-
-$maskedAppId = $client.client_info.mobilesdk_app_id -replace ':\d+:', ':<project-number>:'
-Write-Host "Restored $relative" -ForegroundColor Green
-Write-Host "  project : $($config.project_info.project_id)"
-Write-Host "  package : $configPackage"
-Write-Host "  app id  : $maskedAppId"
-return
+finally {
+    if ($restoreLock) { $restoreLock.Dispose() }
+}

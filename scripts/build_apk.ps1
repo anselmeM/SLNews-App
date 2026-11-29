@@ -42,20 +42,35 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+
+function Get-BuildLockPath([string] $checkout) {
+    # Stable across processes; String.GetHashCode() is randomised per process.
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($checkout.ToLowerInvariant())) }
+    finally { $sha.Dispose() }
+    $hex = ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+    return Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + $hex.Substring(0, 16) + '.lock')
+}
+
+function Lock-Build([string] $checkout, [int] $timeoutMinutes = 15) {
+    $path = Get-BuildLockPath $checkout
+    $deadline = (Get-Date).AddMinutes($timeoutMinutes)
+    while ($true) {
+        try { return [IO.File]::Open($path, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch [System.IO.IOException] {
+            if ((Get-Date) -gt $deadline) { throw "Timed out waiting for another build in this checkout (lock: $path)." }
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
 Push-Location $projectRoot
 try {
     # Serialize restore+build so two builds in one checkout cannot swap
     # android/app/google-services.json under each other before Gradle reads it.
-    $lockPath = Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + [Math]::Abs($projectRoot.ToLowerInvariant().GetHashCode()) + '.lock')
-    $buildLock = $null
-    $lockDeadline = (Get-Date).AddMinutes(15)
-    while (-not $buildLock) {
-        try { $buildLock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
-        catch [System.IO.IOException] {
-            if ((Get-Date) -gt $lockDeadline) { throw "Timed out waiting for another build in this checkout (lock: $lockPath)." }
-            Start-Sleep -Seconds 2
-        }
-    }
+    # The lock name hashes the checkout path; String.GetHashCode() is randomised
+    # per process and would give concurrent builds different locks.
+    $buildLock = Lock-Build $projectRoot
 
     # --- Resolve the Flutter SDK -------------------------------------------------
     # No `?.` here: this must also parse under Windows PowerShell 5.1, which is
@@ -143,7 +158,7 @@ if (-not $SkipTests) {
     # --- Build -------------------------------------------------------------------
     # Always validate: a stale, placeholder or wrong-project file must not reach
     # Gradle, even when the secret is available and the destination already exists.
-    try { & "$PSScriptRoot/restore_google_services.ps1" -RequireReal }
+    try { & "$PSScriptRoot/restore_google_services.ps1" -RequireReal -LockHeld }
     catch { throw "Firebase config is missing, corrupt, stale or from the wrong project: $($_.Exception.Message)" }
 
     if ($Aab) {
