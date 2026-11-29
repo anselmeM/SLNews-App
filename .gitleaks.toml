@@ -27,3 +27,5 @@ regexes = [
   '''^AIzaSyA-ZBEtGoqZrUn2jPKvqaZ3IjvoFdFS8Cs$''',
 ]
 regexTarget = 'secret'
+
+# verification-only comment: exercises the protected-tooling guard
