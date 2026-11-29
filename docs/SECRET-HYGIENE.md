@@ -61,6 +61,23 @@ The two artefacts are also why `.git` is ~144 MB. Purging them needs a
 `git filter-repo` rewrite plus a force-push, which invalidates every clone; it
 is a deliberate decision, not routine hygiene.
 
+## Decision log
+
+**2026-11-28 — the leaked Android API key.** The public history still contains
+`android/app/google-services.json` and two signed release artefacts. After review:
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Rotate the key? | **No** | A replacement is equally extractable from the next APK and equally spoofable at the header level, so the steady state does not change. The package + SHA-1 restriction is the control, not the key value. Revisit only if a compliance rule demands revocation of the leaked credential. |
+| Rewrite history to drop the blobs? | **Not now** | It invalidates every clone and needs a force-push for little gain once the key is restricted; the 148 MB of artefacts is the main cost. Revisit if the repository's audience or a compliance requirement changes. |
+| Make the repository private? | **No** | Private does not revoke what was already cloned, and it costs the free Actions minutes plus the free secret scanning and push protection that public repositories receive. The code being public is intentional. |
+| What is in place instead? | Restrictions + scanning | The Android key is restricted to `com.slnews.mobile` with the upload and debug SHA-1s and the 27 Firebase API targets; GitHub secret scanning and push protection are enabled; `secret-scan.yml` runs gitleaks over the full history on every push and PR. |
+
+**Before the first Play release:** add the Play App Signing SHA-1 to that key
+(see [INTEGRATIONS.md](INTEGRATIONS.md#api-key-restrictions)) or production FCM
+breaks. Residual risk after the restriction is quota/budget abuse, so a Cloud
+Billing budget alert is recommended rather than optional.
+
 ## If something leaks
 
 1. **Revoke or rotate first** - assume the value is already public.
