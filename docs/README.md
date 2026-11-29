@@ -22,6 +22,8 @@ Start here, then follow the topic that matches the change.
 
 - [Technical debt audit — current](TECH-DEBT-AUDIT-2026-11-27.md) — hotspots, metrics,
   roadmap and prevention gates.
+- [Secret hygiene](SECRET-HYGIENE.md) — ignore-rule gaps, history scanning and
+  gitleaks, plus what to do when something leaks.
 - [Technical debt audit — superseded](TECH-DEBT-AUDIT-2026-11-13.md) — historical.
 - [Production audit — superseded](PRODUCTION-AUDIT-2026-11-20.md) — historical.
 - [Security audit](SECURITY-AUDIT-2026-11-14.md) — previous security pass.

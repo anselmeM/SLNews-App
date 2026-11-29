@@ -1,0 +1,19 @@
+title = "SLNews App secret scanning"
+
+# Run gitleaks' built-in rules (cloud keys, private keys, tokens, Google API
+# keys, ...) over the whole history, then allow the paths that are expected to
+# contain client-side identifiers or generated artefacts.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Client-side Firebase config and generated/shipped artefacts"
+paths = [
+  '''(^|/)build/''',
+  '''(^|/)\.dart_tool/''',
+  '''(^|/)coverage/''',
+  '''(^|/)test/golden/failures/''',
+  '''(^|/)android/app/google-services\.json$''',
+  '''(^|/)android/app/google-services\.json\.example$''',
+  '''\.(apk|aab)$''',
+]

@@ -23,8 +23,9 @@ foreach ($file in $files) {
   $file = "$file".Trim()
   if ([string]::IsNullOrWhiteSpace($file)) { continue }
   if ($file -match '(^|/)(build|\.dart_tool|node_modules|\.git)/') { continue }
-  # google-services.json is Firebase's client config, committed by design; its
-  # API key is app-restricted and public. Still scanned for private keys.
+  # google-services.json is untracked and restored at build time from the base64
+  # secret. If it is ever committed again, still scan it for private keys: the
+  # Firebase API key itself is client-side and app-restricted.
   $isFirebaseClientConfig = $file -eq 'android/app/google-services.json'
   $path = Join-Path (Split-Path $PSScriptRoot -Parent) $file
   if (-not (Test-Path $path -PathType Leaf)) { continue }

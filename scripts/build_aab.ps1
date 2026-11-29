@@ -95,6 +95,14 @@ if ($env:CLERK_PUBLISHABLE_KEY) {
 
 $defineArgs += '--dart-define=SLNEWS_RELEASE=slnews-mobile@' + $version
 
+if (-not (Test-Path (Join-Path $root 'android/app/google-services.json'))) {
+    Write-Host 'google-services.json missing; trying FIREBASE_GOOGLE_SERVICES_JSON_BASE64...' -ForegroundColor Cyan
+    & "$PSScriptRoot/restore_google_services.ps1"
+    if (-not (Test-Path (Join-Path $root 'android/app/google-services.json'))) {
+        throw 'android/app/google-services.json is missing: the google-services Gradle plugin would fail. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 and run scripts/restore_google_services.ps1 -Force.'
+    }
+}
+
 Write-Host 'Building app bundle...' -ForegroundColor Cyan
 & $flutter build appbundle --release @defineArgs
 if ($LASTEXITCODE -ne 0) { throw 'flutter build appbundle failed.' }
