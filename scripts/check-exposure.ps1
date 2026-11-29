@@ -9,10 +9,19 @@
          in the index, so a file can be "ignored" and still be committed.
       2. Ignore-rule coverage. The rules that must keep keystores, env files,
          the Firebase client config and release artefacts out of git.
-      3. Sensitive paths in history. The reviewed entries below are listed for
-         information; anything new fails, so the list changes deliberately.
-      4. gitleaks over the working tree and the full history, when the binary is
-         available. CI installs it; locally put it on PATH or set GITLEAKS_PATH.
+      3. Sensitive paths in history, including rename destinations. The reviewed
+         entries below are listed for information; anything new fails.
+      4. gitleaks over the working tree and the full history. A missing binary is
+         a failure: a check that silently skips its main coverage is worse than a
+         red build. Pass -SkipGitleaks to opt out explicitly.
+
+.PARAMETER RepoRoot
+    Repository to inspect. Defaults to the parent of this script, so CI can run a
+    trusted base-branch copy of this script against a pull-request checkout.
+
+.PARAMETER ConfigPath
+    gitleaks configuration. Defaults to .gitleaks.toml in RepoRoot; CI points this
+    at the trusted base-branch copy.
 
 .PARAMETER SkipGitleaks
     Run only the git-based checks (no binary required).
@@ -28,12 +37,22 @@
 #>
 [CmdletBinding()]
 param(
+    [string] $RepoRoot,
+    [string] $ConfigPath,
     [switch] $SkipGitleaks,
     [string] $GitleaksPath
 )
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+
+if ($RepoRoot) {
+    if (-not (Test-Path $RepoRoot)) { Write-Host "RepoRoot not found: $RepoRoot" -ForegroundColor Red; exit 1 }
+    $root = (Resolve-Path $RepoRoot).Path
+} else {
+    $root = Split-Path -Parent $PSScriptRoot
+}
+if (-not $ConfigPath) { $ConfigPath = Join-Path $root '.gitleaks.toml' }
+
 Push-Location $root
 
 $failures = New-Object System.Collections.Generic.List[string]
@@ -85,17 +104,29 @@ try {
     }
 
     # --- 3. sensitive paths in history --------------------------------------
+    # --diff-filter=AR plus --name-status: a rename destination never appears as
+    # an "A" entry, so filtering only additions would miss a file renamed into a
+    # sensitive path (for example a keystore renamed to .jks).
     Write-Host "`n[3/4] Sensitive paths in history"
     $knownHistory = @(
         # Client-side Firebase config removed in 27f2477; .gitleaks.toml allows
-        # it because the API key is public by design.
+        # only its client API key because that is public by design.
         'android/app/google-services.json',
         # Release artefacts removed in 27f2477.
         'SLNews-1.0.0+43.aab',
         'SLNews-1.0.0-43.apk'
     )
     $pattern = '(^|/)(key\.properties|.*\.jks|.*\.keystore|.*\.p12|.*\.pem|.*\.pfx|\.env.*|google-services\.json|.*\.apk|.*\.aab)$'
-    $allPaths = @(& git log --all --pretty=format: --name-only --diff-filter=A) | Where-Object { $_ }
+    $statusLines = @(& git log --all --pretty=format: --name-status -M --diff-filter=AR)
+    $allPaths = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $statusLines) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $fields = $line -split "`t"
+        if ($fields.Count -ge 2 -and $fields[0] -match '^[AR]') {
+            # A: status<TAB>path.  R: status<TAB>old<TAB>new (destination last).
+            $allPaths.Add($fields[$fields.Count - 1])
+        }
+    }
     $sensitive = @($allPaths | Sort-Object -Unique | Where-Object { $_ -match $pattern -and $_ -notmatch '\.example$' })
     $newPaths = @($sensitive | Where-Object { $knownHistory -notcontains $_ })
     if ($newPaths.Count -eq 0) {
@@ -121,16 +152,18 @@ try {
             $command = Get-Command gitleaks -ErrorAction SilentlyContinue
             if ($command) { $gitleaks = $command.Source }
         }
-        if (-not $gitleaks) {
-            Write-Host '  warn  gitleaks not found; install it or set GITLEAKS_PATH (see docs/SECRET-HYGIENE.md)' -ForegroundColor Yellow
+        if (-not $gitleaks -or -not (Test-Path $gitleaks)) {
+            Add-Failure 'gitleaks not found: install it, set GITLEAKS_PATH, or pass -SkipGitleaks to skip credential scanning explicitly (see docs/SECRET-HYGIENE.md)'
+        } elseif (-not (Test-Path $ConfigPath)) {
+            Add-Failure "gitleaks config not found: $ConfigPath"
         } else {
-            & $gitleaks dir . --config .gitleaks.toml --redact --no-banner --log-level warn
+            & $gitleaks dir . --config $ConfigPath --redact --no-banner --log-level warn
             if ($LASTEXITCODE -ne 0) {
                 Add-Failure 'gitleaks found credentials in the working tree'
             } else {
                 Add-Ok 'working tree clean (gitleaks)'
             }
-            & $gitleaks git . --config .gitleaks.toml --redact --no-banner --log-level warn --log-opts="--all"
+            & $gitleaks git . --config $ConfigPath --redact --no-banner --log-level warn --log-opts="--all"
             if ($LASTEXITCODE -ne 0) {
                 Add-Failure 'gitleaks found credentials in git history'
             } else {

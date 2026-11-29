@@ -23,10 +23,14 @@ foreach ($file in $files) {
   $file = "$file".Trim()
   if ([string]::IsNullOrWhiteSpace($file)) { continue }
   if ($file -match '(^|/)(build|\.dart_tool|node_modules|\.git)/') { continue }
-  # google-services.json is untracked and restored at build time from the base64
-  # secret. If it is ever committed again, still scan it for private keys: the
-  # Firebase API key itself is client-side and app-restricted.
+  # google-services.json is the Firebase client config. If it is ever committed
+  # again, still scan it for private keys: the Firebase API key itself is
+  # client-side and app-restricted. .gitleaks.toml has to name that same exact
+  # key to allowlist it, so the Google API key pattern is exempt there too; every
+  # other pattern is still scanned in both files.
   $isFirebaseClientConfig = $file -eq 'android/app/google-services.json'
+  $isGitleaksConfig = $file -eq '.gitleaks.toml'
+  $allowsGoogleApiKey = $isFirebaseClientConfig -or $isGitleaksConfig
   $path = Join-Path (Split-Path $PSScriptRoot -Parent) $file
   if (-not (Test-Path $path -PathType Leaf)) { continue }
   $info = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
@@ -35,7 +39,7 @@ foreach ($file in $files) {
   if ($null -eq $text) { continue }
   foreach ($pattern in $patterns) {
     $match = [regex]::Match($text, $pattern.Regex)
-    if ($match.Success -and -not ($isFirebaseClientConfig -and $pattern.Name -eq 'Google API key')) {
+    if ($match.Success -and -not ($allowsGoogleApiKey -and $pattern.Name -eq 'Google API key')) {
       $line = ($text.Substring(0, $match.Index) -split "`n").Count
       $findings.Add("$file`:$line  $($pattern.Name)")
     }
