@@ -46,11 +46,12 @@ the PR is executed.
   `.gitguardian.yaml`, `scripts/check-exposure.ps1`, `scripts/check-secrets.ps1`,
   `scripts/restore_google_services.ps1`, `.gitleaks.toml` or `.gitleaksignore`
   require a `security-reviewed` label that is **currently applied** (exact label
-  match, not substring) and was applied **after the head commit arrived** -
-  GitHub's `committed` timeline event, matched by `commit_id`, not the commit's
-  self-reported timestamp - and after the latest `base_ref_changed` event if the
-  PR was retargeted. Every timeline page is read, and the guard fails closed if
-  the head arrival time is unavailable.
+  match, not substring) and was applied **after the latest trusted event**:
+  GitHub's own pull-request creation time, every `committed`/`head_ref_force_pushed`
+  timeline event, and any `base_ref_changed` retarget event. A head that was
+  pushed before the PR opened has no `committed` event, so the creation time is
+  the conservative upper bound for its arrival. Every timeline page is read and
+  matches are retained across pages.
 - **Actor verification is deliberately not attempted.** `GITHUB_TOKEN` cannot
   read collaborator permissions (the endpoint requires Administration read), so
   the previous check failed closed for everyone. Only users with write or triage
