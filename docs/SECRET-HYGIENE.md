@@ -38,10 +38,13 @@ the PR is executed.
   than the one it reports on. A `refs/secret-scan/pr-head` ref is created so the
   history scan also covers commits that only exist on the PR.
 - Results are published as a `trusted-secret-scan` check run on the PR head SHA
-  (checks from a `pull_request_target` run would otherwise attach to the base
-  commit). Add that check to the required checks in branch protection so a PR
-  cannot merge without it. Completion retries and fails loudly if GitHub rejects
-  it, leaving the check in progress (fail-closed).
+  for visibility, with completion retries that fail loudly. It is **advisory, not
+  a required check**: GitHub did not accept a green run created from a
+  `pull_request_target` workflow as satisfying branch protection (the merge was
+  rejected with "Required status check ... is expected"), so the required gate
+  remains the APK check. Treat a red trusted check as a merge blocker manually,
+  and revisit this if GitHub's required-check handling changes or a required-
+  workflow ruleset becomes available.
 - Changes to `.github/workflows/secret-scan.yml`, `.github/CODEOWNERS`,
   `.gitguardian.yaml`, `scripts/check-exposure.ps1`, `scripts/check-secrets.ps1`,
   `scripts/restore_google_services.ps1`, `.gitleaks.toml` or `.gitleaksignore`
@@ -57,9 +60,9 @@ the PR is executed.
   access can apply a label, and this repository currently has a single admin
   collaborator. If more collaborators are added, enable "Require review from
   Code Owners" so the protection no longer depends on a label.
-- Removing the label triggers the `unlabeled` run, which fails the required
+- Removing the label triggers the `unlabeled` run, which fails the
   `trusted-secret-scan` check on the same head SHA; do not merge until that run
-  finishes.
+  finishes green.
 - `.github/CODEOWNERS` covers the same files - including itself,
   `.gitguardian.yaml` and `.gitleaksignore` - so "Require review from Code
   Owners" can enforce a human review independently of the label.
