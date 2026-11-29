@@ -2,18 +2,29 @@ title = "SLNews App secret scanning"
 
 # Run gitleaks' built-in rules (cloud keys, private keys, tokens, Google API
 # keys, ...) over the whole history, then allow the paths that are expected to
-# contain client-side identifiers or generated artefacts.
+# contain generated output or shipped artefacts.
 [extend]
 useDefault = true
 
 [[allowlists]]
-description = "Client-side Firebase config and generated/shipped artefacts"
+description = "Generated output and shipped release artefacts"
 paths = [
   '''(^|/)build/''',
   '''(^|/)\.dart_tool/''',
   '''(^|/)coverage/''',
   '''(^|/)test/golden/failures/''',
-  '''(^|/)android/app/google-services\.json$''',
   '''(^|/)android/app/google-services\.json\.example$''',
   '''\.(apk|aab)$''',
 ]
+
+# The Firebase Android client API key is public by design and already present in
+# history. Allowlist that exact value only (matched against the secret), so every
+# other secret type - including a different Google API key - is still reported.
+# gitleaks matches allowlist entries literally, so this has to be the key string;
+# scripts/check-secrets.ps1 exempts only the Google API key pattern in this file.
+[[allowlists]]
+description = "Exposed client-side Firebase API key (app-restricted, public by design)"
+regexes = [
+  '''AIzaSyA-ZBEtGoqZrUn2jPKvqaZ3IjvoFdFS8Cs''',
+]
+regexTarget = 'secret'

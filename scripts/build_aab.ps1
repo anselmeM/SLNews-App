@@ -95,12 +95,11 @@ if ($env:CLERK_PUBLISHABLE_KEY) {
 
 $defineArgs += '--dart-define=SLNEWS_RELEASE=slnews-mobile@' + $version
 
-if (-not (Test-Path (Join-Path $root 'android/app/google-services.json'))) {
-    Write-Host 'google-services.json missing; trying FIREBASE_GOOGLE_SERVICES_JSON_BASE64...' -ForegroundColor Cyan
-    & "$PSScriptRoot/restore_google_services.ps1"
-    if (-not (Test-Path (Join-Path $root 'android/app/google-services.json'))) {
-        throw 'android/app/google-services.json is missing: the google-services Gradle plugin would fail. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 and run scripts/restore_google_services.ps1 -Force.'
-    }
+# Always validate: a stale or placeholder config must not ship, even when the
+# destination file already exists.
+& "$PSScriptRoot/restore_google_services.ps1" -RequireReal
+if ($LASTEXITCODE -ne 0) {
+    throw 'Firebase config is missing, corrupt or the non-secret placeholder. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 and re-run (scripts/restore_google_services.ps1 -RequireReal).'
 }
 
 Write-Host 'Building app bundle...' -ForegroundColor Cyan

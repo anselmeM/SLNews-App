@@ -86,7 +86,6 @@ try {
     # The Firebase client config is build input, not a --dart-define: decoding it
     # into the APK would embed the whole JSON, and restore_google_services.ps1
     # already consumes it from .env.local.
-    $defines.Remove('FIREBASE_GOOGLE_SERVICES_JSON_BASE64')
     foreach ($name in @('SLNEWS_API_URL', 'SLNEWS_API_KEY', 'SLNEWS_API_PAGE_SIZE', 'CLERK_PUBLISHABLE_KEY', 'SENTRY_DSN', 'SENTRY_ENV', 'THESPORTSDB_ENABLED', 'THESPORTSDB_KEY', 'SLNEWS_SCOREBOARD_URL', 'SLNEWS_IMAGE_PROXY', 'SLNEWS_WEB_URL')) {
         $fromEnvironment = (Get-Item "env:$name" -ErrorAction SilentlyContinue).Value
         if ($fromEnvironment) { $defines[$name] = $fromEnvironment }
@@ -95,12 +94,15 @@ try {
         $parts = $entry -split '=', 2
         if ($parts.Count -eq 2) { $defines[$parts[0]] = $parts[1] }
     }
+    # Remove after the -DartDefine merge: otherwise a caller can re-add the
+    # Firebase secret and bake it into the APK (and print it) despite the guard.
+    $defines.Remove('FIREBASE_GOOGLE_SERVICES_JSON_BASE64')
 
     $defineArgs = @()
     foreach ($name in ($defines.Keys | Sort-Object)) {
         if ([string]::IsNullOrWhiteSpace($defines[$name])) { continue }
         $defineArgs += "--dart-define=$name=$($defines[$name])"
-        $shown = if ($name -match 'KEY|SECRET|TOKEN') { '<set>' } else { $defines[$name] }
+        $shown = if ($name -match 'KEY|SECRET|TOKEN|FIREBASE') { '<set>' } else { $defines[$name] }
         Write-Host "  define  : $name=$shown"
     }
     if ($defineArgs.Count -eq 0) {
@@ -126,12 +128,11 @@ if (-not $SkipTests) {
 }
 
     # --- Build -------------------------------------------------------------------
-    if (-not (Test-Path 'android/app/google-services.json')) {
-        Write-Host 'google-services.json missing; trying FIREBASE_GOOGLE_SERVICES_JSON_BASE64...' -ForegroundColor Cyan
-        & "$PSScriptRoot/restore_google_services.ps1"
-        if (-not (Test-Path 'android/app/google-services.json')) {
-            throw 'android/app/google-services.json is missing. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 (environment or .env.local), run scripts/restore_google_services.ps1 -Force, or download it from the Firebase console (Project settings -> Your apps -> Android).'
-        }
+    # Always validate: a stale or placeholder file must not reach Gradle, even
+    # when the secret is available and the destination already exists.
+    & "$PSScriptRoot/restore_google_services.ps1" -RequireReal
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Firebase config is missing, corrupt or the non-secret placeholder. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 (environment or .env.local) or download android/app/google-services.json from the Firebase console.'
     }
 
     if ($Aab) {

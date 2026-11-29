@@ -207,10 +207,13 @@ $env:FIREBASE_GOOGLE_SERVICES_JSON_BASE64 = '<base64 of google-services.json>'
 powershell -NoProfile -File scripts/restore_google_services.ps1 -Force
 ```
 
-`scripts/build_apk.ps1` and `scripts/build_aab.ps1` call the restore step
-automatically when the file is absent, so the secret never has to appear in a
-build command. The script validates the JSON, rejects the placeholder and refuses
-a config whose package name differs from the app's `applicationId`.
+`scripts/build_apk.ps1` and `scripts/build_aab.ps1` call
+`restore_google_services.ps1 -RequireReal` on every build, not only when the file
+is missing: a missing, corrupt, placeholder or stale config fails the build
+instead of being packaged, and a supplied secret replaces a stale file atomically
+(write to a temporary file, then replace). The script selects the client entry
+whose package matches the app's `applicationId`, so a multi-client config works,
+and it refuses a config whose package does not match.
 
 ### API key restrictions
 

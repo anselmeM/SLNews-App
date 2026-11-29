@@ -14,21 +14,32 @@ what to do when one fires.
 | Layer | Runs | What it catches |
 | --- | --- | --- |
 | `scripts/check-secrets.ps1` | `scripts/build_apk.ps1` (release builds) | Token-shaped strings in tracked working-tree files |
-| `scripts/check-exposure.ps1` | Locally, on demand | Tracked-but-ignored files, ignore-rule gaps, new sensitive paths in history, and gitleaks over tree + history |
-| `.github/workflows/secret-scan.yml` | Every push to `master` and every PR | The same exposure checks, with a checksum-pinned gitleaks binary |
+| `scripts/check-exposure.ps1` | Locally, on demand | Tracked-but-ignored files, ignore-rule gaps, new sensitive paths in history (including renames), and gitleaks over tree + history |
+| `.github/workflows/secret-scan.yml` | Every push to `master` and every PR | The same exposure checks, with a checksum-pinned gitleaks binary and the base branch's rules |
 | GitHub secret scanning + push protection | Server side, on push | Known provider token formats and blocked pushes before they land |
 
 Enable the last one in **Settings -> Code security and analysis**: *Secret
 scanning* and *Push protection* are free for public repositories and would have
 blocked the original `google-services.json` commit at push time.
 
+### CI trust model
+
+A pull request must not be able to weaken the scan that judges it. The workflow
+therefore fetches `.gitleaks.toml` from the **base branch** and scans the PR tree
+with those rules; changes to `.gitleaks.toml`, `scripts/check-exposure.ps1` or the
+workflow itself additionally need a maintainer to apply the `security-reviewed`
+label before the job can pass. The gitleaks binary is version- and
+checksum-pinned rather than pulled from a floating action tag.
+
 ## Running it locally
 
 ```powershell
-# No binary required: checks tracked/ignored files and history paths.
+# Git-only checks: tracked/ignored files and history paths.
 powershell -NoProfile -File scripts/check-exposure.ps1 -SkipGitleaks
 
-# Full run. gitleaks is optional; set GITLEAKS_PATH or put it on PATH.
+# Full run. gitleaks is required: a missing binary is a failure, not a warning,
+# because a silent skip would defeat the check. Install it (see below) or set
+# GITLEAKS_PATH.
 powershell -NoProfile -File scripts/check-exposure.ps1
 ```
 
@@ -41,9 +52,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-exposure.ps1
 
 gitleaks binaries are published at
 <https://github.com/gitleaks/gitleaks/releases>; CI uses `8.30.1` with its
-SHA-256 pinned. `.gitleaks.toml` extends the default rules and allowlists only
-the reviewed client-side config and generated/shipped artefacts - every other
-finding fails the build.
+SHA-256 pinned. `.gitleaks.toml` extends the default rules and allowlists exactly
+one value - the already-public Firebase client API key, matched against the
+secret itself - plus generated directories and shipped APK/AAB artefacts. Every
+other finding fails the build, including a different Google key or a private key
+added to the same `google-services.json`.
 
 ## Reviewed entries in history
 
