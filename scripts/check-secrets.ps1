@@ -44,8 +44,9 @@ foreach ($file in $files) {
     foreach ($match in [regex]::Matches($text, $pattern.Regex)) {
       $exempt = $false
       if ($pattern.Name -eq 'Google API key') {
-        if ($isFirebaseClientConfig) { $exempt = $true }
-        elseif ($isGitleaksConfig -and $match.Value -eq $reviewedFirebaseKey) { $exempt = $true }
+        # Only the reviewed public key is exempt, in either file; a different
+        # Google key is a finding even inside google-services.json.
+        if (($isFirebaseClientConfig -or $isGitleaksConfig) -and $match.Value -eq $reviewedFirebaseKey) { $exempt = $true }
       }
       if ($exempt) { continue }
       $line = ($text.Substring(0, $match.Index) -split "`n").Count

@@ -235,9 +235,17 @@ follow from that:
     $_.client_info.android_client_info.package_name -eq 'com.slnews.mobile'
   } | Select-Object -First 1
   $client.api_key[0].current_key = '<new key>'
+  [IO.File]::WriteAllText(
+    'android/app/google-services.json',
+    ($cfg | ConvertTo-Json -Depth 20),
+    (New-Object System.Text.UTF8Encoding($false))
+  )
   ```
 
-  The replacement key must carry the same app + API restrictions.
+  The assignment alone is in-memory; the `WriteAllText` call is what updates the
+  git-ignored file. The replacement key must carry the same app + API
+  restrictions, and the updated file has to be re-encoded into
+  `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` for CI.
 
 ```powershell
 gcloud services api-keys update <key-uid> --project=slnews-prod `

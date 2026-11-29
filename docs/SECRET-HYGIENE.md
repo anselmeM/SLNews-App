@@ -33,33 +33,53 @@ the PR is executed.
 - The scan uses the base branch's `.gitleaks.toml`; a PR-supplied
   `.gitleaksignore` cannot suppress findings because gitleaks is pointed at an
   empty trusted ignore path.
+- The PR tree is fetched at the event's exact `HEAD_SHA`. If the PR head moved
+  while the run started, the run fails rather than scanning a different commit
+  than the one it reports on. A `refs/secret-scan/pr-head` ref is created so the
+  history scan also covers commits that only exist on the PR.
 - Results are published as a `trusted-secret-scan` check run on the PR head SHA
   (checks from a `pull_request_target` run would otherwise attach to the base
   commit). Add that check to the required checks in branch protection so a PR
-  cannot merge without it.
-- Changes to `.github/workflows/secret-scan.yml`, `scripts/check-exposure.ps1`,
-  `scripts/check-secrets.ps1`, `.gitleaks.toml` or `.gitleaksignore` require a
-  `security-reviewed` label that is **newer than the head commit** - a label
-  granted for an earlier revision does not cover later changes. The workflow
-  subscribes to `labeled`/`unlabeled`, so applying the label reruns the gate.
-- `.github/CODEOWNERS` lists the same files, so "Require review from Code Owners"
-  can enforce a human review independently of the label.
+  cannot merge without it. Completion retries and fails loudly if GitHub rejects
+  it, leaving the check in progress (fail-closed).
+- Changes to `.github/workflows/secret-scan.yml`, `.github/CODEOWNERS`,
+  `scripts/check-exposure.ps1`, `scripts/check-secrets.ps1`,
+  `scripts/restore_google_services.ps1`, `.gitleaks.toml` or `.gitleaksignore`
+  require a `security-reviewed` label that is currently applied and was applied
+  **after the head commit arrived** (GitHub's timeline event, not the commit's
+  self-reported timestamp). The label must come from a repository
+  admin/maintainer, so a contributor with label rights cannot self-approve. The
+  workflow subscribes to `labeled`/`unlabeled`/`edited`, so applying or removing
+  the label, or retargeting the PR, reruns the gate.
+- `.github/CODEOWNERS` covers the same files - including itself and
+  `.gitleaksignore` - so "Require review from Code Owners" can enforce a human
+  review independently of the label.
 
 The remaining trust assumption is GitHub itself: a PR from a fork does not get
 repository secrets and workflow runs from forks require maintainer approval.
+
+### GitGuardian
+
+`.gitguardian.yaml` ignores `.gitleaks.toml` because that file has to name the
+already-public Firebase Android client API key in order to allowlist it. The value
+is client-side by design, app-restricted (package + signing certificate) and
+already present in this repository's history; it is not a server credential.
 
 ### Project pinning and concurrent builds
 
 The restore script refuses a config whose `project_info.project_id` is not the
 expected one (`-ExpectedProjectId`, the `SLNEWS_FIREBASE_PROJECT_ID` environment
-variable, or `slnews-prod` by default). That matters on the no-secret path, where
-a stale but structurally valid config from another Firebase project would
+variable, or `slnews-prod` by default); passing an explicitly empty
+`-ExpectedProjectId` disables the check. That matters on the no-secret path,
+where a stale but structurally valid config from another Firebase project would
 otherwise be accepted and packaged.
 
 `scripts/build_apk.ps1` and `scripts/build_aab.ps1` hold an exclusive lock for the
 restore-and-build section, so two builds in the same checkout cannot swap
-`android/app/google-services.json` under each other. Builds in separate checkouts
-are independent.
+`android/app/google-services.json` under each other. The lock name hashes the
+checkout path (the .NET string hash is randomised per process, so it cannot be
+used), and a standalone restore takes the same lock unless the build that invoked
+it passed `-LockHeld`. Builds in separate checkouts are independent.
 
 ### Atomic restore, no partial files
 
