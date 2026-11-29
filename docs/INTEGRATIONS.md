@@ -225,8 +225,19 @@ follow from that:
 - **Before the first Play release**, add the Play App Signing SHA-1 (Play Console
   → Setup → App signing) with the same command, or FCM breaks for Play installs
   because Google re-signs the bundle with its own certificate.
-- **Rotating the key** means replacing `client[0].api_key[0].current_key`, and the
-  replacement must carry the same app + API restrictions.
+- **Rotating the key** means replacing the API key of the client whose package is
+  `com.slnews.mobile` — not `client[0]`, which is the wrong entry in a
+  multi-client config:
+
+  ```powershell
+  $cfg = Get-Content android/app/google-services.json -Raw | ConvertFrom-Json
+  $client = $cfg.client | Where-Object {
+    $_.client_info.android_client_info.package_name -eq 'com.slnews.mobile'
+  } | Select-Object -First 1
+  $client.api_key[0].current_key = '<new key>'
+  ```
+
+  The replacement key must carry the same app + API restrictions.
 
 ```powershell
 gcloud services api-keys update <key-uid> --project=slnews-prod `

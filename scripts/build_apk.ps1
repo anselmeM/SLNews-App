@@ -44,6 +44,19 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $projectRoot
 try {
+    # Serialize restore+build so two builds in one checkout cannot swap
+    # android/app/google-services.json under each other before Gradle reads it.
+    $lockPath = Join-Path ([IO.Path]::GetTempPath()) ('slnews-build-' + [Math]::Abs($projectRoot.ToLowerInvariant().GetHashCode()) + '.lock')
+    $buildLock = $null
+    $lockDeadline = (Get-Date).AddMinutes(15)
+    while (-not $buildLock) {
+        try { $buildLock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch [System.IO.IOException] {
+            if ((Get-Date) -gt $lockDeadline) { throw "Timed out waiting for another build in this checkout (lock: $lockPath)." }
+            Start-Sleep -Seconds 2
+        }
+    }
+
     # --- Resolve the Flutter SDK -------------------------------------------------
     # No `?.` here: this must also parse under Windows PowerShell 5.1, which is
     # what a stock Windows box has (PowerShell 7 is not installed by default).
@@ -128,12 +141,10 @@ if (-not $SkipTests) {
 }
 
     # --- Build -------------------------------------------------------------------
-    # Always validate: a stale or placeholder file must not reach Gradle, even
-    # when the secret is available and the destination already exists.
-    & "$PSScriptRoot/restore_google_services.ps1" -RequireReal
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Firebase config is missing, corrupt or the non-secret placeholder. Set FIREBASE_GOOGLE_SERVICES_JSON_BASE64 (environment or .env.local) or download android/app/google-services.json from the Firebase console.'
-    }
+    # Always validate: a stale, placeholder or wrong-project file must not reach
+    # Gradle, even when the secret is available and the destination already exists.
+    try { & "$PSScriptRoot/restore_google_services.ps1" -RequireReal }
+    catch { throw "Firebase config is missing, corrupt, stale or from the wrong project: $($_.Exception.Message)" }
 
     if ($Aab) {
         # Play Store artefact: an app bundle, not an APK. The bundle is already
@@ -186,5 +197,6 @@ if (-not $SkipTests) {
     Write-Host "  & '$flutter' install --release"
 }
 finally {
+    if ($buildLock) { $buildLock.Dispose() }
     Pop-Location
 }

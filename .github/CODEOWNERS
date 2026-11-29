@@ -1,0 +1,8 @@
+# Security tooling must be reviewed by the repository owner before it changes.
+# GitHub only enforces this when "Require review from Code Owners" is enabled in
+# the branch protection rule; the workflow also checks for a fresh
+# "security-reviewed" label.
+/.github/workflows/ @anselmeM
+/.gitleaks.toml @anselmeM
+/scripts/check-exposure.ps1 @anselmeM
+/scripts/check-secrets.ps1 @anselmeM
