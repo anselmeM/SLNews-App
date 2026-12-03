@@ -6,10 +6,11 @@ the capabilities a news app is expected to have regardless of that reference.
 - **Reference**: `Screen_Recording_20261016_235625_Samsung News.mp4` (68 s), sampled
   frame by frame; timestamps below are approximate (±1 s).
 - **Code base at first write**: `SLNews-App` at `da9ccc2` (454 tests, 8 golden renders).
-- **Status refresh (2026-11-15)**: re-audited against `master` (code 61). Current
-  gates are 640 functional tests (including the push suite) plus 9 golden renders,
-  analyzer clean, 76.12 % line coverage, and `scripts/check_app_coverage.py`
-  enforcing per-file floors on the critical modules plus an 800-line file budget.
+- **Status refresh (2026-12-03)**: re-audited against `master` (code 79). Current
+  gates are 925 functional tests (including the push and security suites) plus 9
+  golden renders, analyzer clean, 82.73 % line coverage, and
+  `scripts/check_app_coverage.py` enforcing a 75.5 % floor, per-file floors on the
+  critical modules plus an 800-line file budget.
   Sections marked **shipped** below were re-verified in the source, not inferred
   from commit messages.
 - **Legend**: P0 = blocks a normal user journey, P1 = expected, P2 = notable polish,
@@ -388,8 +389,8 @@ formats, then widget, then localisation (largest and needs product decisions).
 | Search v1 (kebab entry, `/search`, debounce, grouped results, recents) | `53d6ce1` |
 | Pushed Top stories section with photo header + `section.png` golden | `3f9f35c` |
 | Stocks as a slid-up panel from For You | batch 3 |
-| Account screen with sign-out and delete-account | code 61 |
-| In-app privacy policy / terms rows in Settings | code 61 |
+| Account screen with sign-out and delete-account | code 79 |
+| In-app privacy policy / terms rows in Settings | code 79 |
 | Push v1: FCM transport, segments, tap routing | code 52+ |
 | Crash reporting (Sentry behind `AppLog`) | code 52+ |
 | Web ↔ mobile state sync (Clerk, merge-on-sign-in) | roadmap T4 |
