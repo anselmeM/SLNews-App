@@ -36,7 +36,7 @@ in a small number of high-churn orchestration files, not in the module layout.**
 
 1. `createAppRouter` — 241 lines; declarative but expensive to review as one unit.
 2. `ForYouViewModel.build` / `SportsLeagueSection.build` / `AdCard.build` /
-   `ArticleActionBar.build` / `AppTheme._build` — 162–171 lines each.
+   `ArticleActionBar.build` — 166–171 lines each.
 3. Presentation duplication is down to **9.0%** but 16 files remain over 400
    lines; the next targets are the router, settings sections and the remaining
    card builders.
@@ -81,7 +81,8 @@ in a small number of high-churn orchestration files, not in the module layout.**
 
 Remaining long-function allowlist: `createAppRouter` (241),
 `ForYouViewModel.build` (171), `SportsLeagueSection.build` (166),
-`AdCard.build` (166), `ArticleActionBar.build` (166), `AppTheme._build` (162).
+`AdCard.build` (166), `ArticleActionBar.build` (166). `AppTheme._build` was
+split into per-component builders on 2026-12-03 and removed from the allowlist.
 Max complexity is now `Article.copyWith` at 48. These are the next extraction
 candidates; do not grow the allowlist.
 

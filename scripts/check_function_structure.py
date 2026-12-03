@@ -31,7 +31,6 @@ ALLOWED_LONG: set[str] = {
     "lib/features/sports/presentation/widgets/sports_league_section.dart::build",
     "lib/core/widgets/ad_card.dart::build",
     "lib/features/article/presentation/widgets/article_action_bar.dart::build",
-    "lib/core/theme/app_theme.dart::_build",
 }
 ALLOWED_COMPLEXITY: set[str] = set()
 
