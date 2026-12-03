@@ -19,7 +19,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
 
   # Declarative routing (/for_you, /news, /sports, /following, /article/:id).
-  go_router: ^18.1.4
+  go_router: ^18.1.5
 
   # Data layer: REST / GraphQL / JSON ingestion.
   dio: ^5.11.1
