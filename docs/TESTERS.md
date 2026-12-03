@@ -5,9 +5,9 @@ talks to the real news services, so treat it as the product.
 
 ## Get the build
 
-`SLNews-1.0.0-68.apk` (Android 8.0+). Install it by opening the file on the phone
+`SLNews-1.0.0-79.apk` (Android 8.0+). Install it by opening the file on the phone
 and allowing installs from your file manager/browser when prompted. It installs
-alongside an older SLNews build only if the version code is higher (68 is).
+alongside an older SLNews build only if the version code is higher (79 is).
 
 ## First run
 

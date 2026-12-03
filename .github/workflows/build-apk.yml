@@ -105,6 +105,13 @@ jobs:
         if: steps.changes.outputs.docs_only != 'true'
         run: flutter pub get
 
+      # The committed lock must be reproducible on the pinned SDK. A lock resolved
+      # by another Flutter version is silently rewritten by every Flutter command,
+      # which hides real dependency drift.
+      - name: Verify the lockfile is reproducible
+        if: steps.changes.outputs.docs_only != 'true'
+        run: git diff --exit-code -- pubspec.lock
+
       # Generated l10n output is committed for deterministic builds; fail if an
       # ARB edit forgot to regenerate it.
       - name: Verify generated localization is current

@@ -11,6 +11,9 @@ than certified metrics.
 > Historical audits were marked superseded. The previous debt snapshot
 > (`TECH-DEBT-AUDIT-2026-11-13`) included the web and scraper repos; this audit
 > is app-only and reflects the post-Phase-3B-A codebase.
+>
+> Refreshed 2026-12-03 at code 79: the suite is **925 tests** with **82.73 %**
+> line coverage; the figures below were refreshed to that run.
 
 ---
 
@@ -23,7 +26,7 @@ in a small number of high-churn orchestration files, not in the module layout.**
 |---|---:|---|---|
 | Architecture | B | Flat/improving | Feature-first, zero import cycles; a few bootstrap/router/page hotspots |
 | Code quality | C+ | Mixed | 9 functions >150 lines, max complexity 79, ~10% duplication |
-| Testing | B+ | Improving | 922 tests, 82.06% coverage, strong gates; golden/integration workflows added |
+| Testing | B+ | Improving | 925 tests, 82.73% coverage, strong gates; golden/integration workflows added |
 | Dependencies | B+ | Stable | 5 locked and 7 constrained versions, mostly deliberate |
 | Documentation | C+ | Improving | 30 docs, but README and older audits were stale (fixed this pass) |
 | Infrastructure | B+ | Improving | Strong CI/signing gates; R8 off, Android-only CI |
@@ -74,7 +77,7 @@ in a small number of high-churn orchestration files, not in the module layout.**
 | CI visual/device guards | absent | Windows golden workflow + integration-harness compile workflow | local compile + YAML |
 | Structure gate | absent | `check_function_structure.py` in CI | allowlist ratchet |
 | Docs/branches | no index | `docs/README.md` + branch-hygiene policy | review |
-| Full suite / coverage | 907 / 79.43% | **922 / 82.06%** | local + CI |
+| Full suite / coverage | 907 / 79.43% | **925 / 82.73%** | local + CI |
 
 Remaining long-function allowlist: `createAppRouter` (241),
 `ForYouViewModel.build` (171), `SportsLeagueSection.build` (166),
@@ -93,7 +96,7 @@ candidates; do not grow the allowlist.
 | Test Dart files / lines | **129 / 21,275** | — |
 | Functional tests | **922 pass** | 750 (Nov 20) |
 | Golden tests | **9** | 9 |
-| Total line coverage | **82.06%** (floor 75.5%) | 80.06% (Nov 20) |
+| Total line coverage | **82.73%** (floor 75.5%) | 80.06% (Nov 20) |
 | Files >400 / >500 / >800 lines | **16 / 0 / 0** | 3 >500 (Nov 20) |
 | Functions >60 / >100 / >150 lines | **63 / 19 / 6** | 209 >60 across 3 repos |
 | Functions complexity-estimate >15 / >25 | **38 / 11** | — |
@@ -175,7 +178,7 @@ Extracting a shared `CataloguePageScaffold`, `SearchHeader` and
 
 Strengths:
 
-- 922 functional tests, 9 goldens, 82.06% line coverage.
+- 925 functional tests, 9 goldens, 82.73% line coverage.
 - Per-file floors for API client, API source, offline repository, remote sync,
   sync state and push.
 - New-file coverage floor (60% for added `lib/` files ≥40 lines).
@@ -402,7 +405,7 @@ add:
 
 | Metric | Current | Target |
 |---|---:|---:|
-| Total line coverage | 82.06% | **82%** |
+| Total line coverage | 82.73% | **82%** |
 | Files >500 lines | 0 | 0 |
 | Functions >150 lines | 9 | **≤3** |
 | Max complexity hotspot | 79 | **<40** |

@@ -15,6 +15,13 @@ updates:
       prefix: "chore(deps)"
     labels:
       - "dependencies"
+    ignore:
+      # 10.6.0+ does not compile for Android release (SentryFlutterReplayRecorder).
+      # Remove this ignore once upstream fixes the plugin and a release build runs
+      # green on the new version.
+      - dependency-name: "sentry_flutter"
+        versions:
+          - ">= 10.6.0"
     groups:
       pub-minor-patch:
         patterns:

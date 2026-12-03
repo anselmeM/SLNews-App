@@ -149,7 +149,9 @@ bundled seed content with in-memory storage, with every timestamp pinned to one
 instant so renders are byte-comparable — and writes one PNG per screen
 (`for_you`, `news`, `section`, `sports`, `following`, `article`, `saved`,
 `settings`, `sections`). It is the visual regression harness for the reference
-layout, and the clearest proof that the app renders with no connectivity at all.
+layout. Networking stays enabled during the run, so live requests fail and the
+app falls back to the bundled seed; the harness proves that offline-first
+fallback and the layout, not a strictly offline render.
 
 CI runs the functional, contract and security suites, then
 `scripts/check_function_structure.py` (function length/complexity ratchet) and
@@ -167,18 +169,18 @@ release step (`flutter test integration_test -d <device>`).
 Current technical-debt snapshot:
 [`docs/TECH-DEBT-AUDIT-2026-11-27.md`](docs/TECH-DEBT-AUDIT-2026-11-27.md).
 
-### Verified on this machine (2026-11-15)
+### Verified on this machine (2026-12-03)
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `dart format --set-exit-if-changed lib test` | 291 files, 0 changed |
-| `flutter test test/core test/data test/features test/sync test/push --coverage` | 640 tests, all passed; **77.61 %** line coverage (gate 76 %) |
+| `dart format --set-exit-if-changed lib test` | 374 files, 0 changed |
+| `flutter test test/core test/contracts test/data test/features test/sync test/push test/security --coverage` | 925 tests, all passed; **82.73 %** line coverage (floor 75.5 %) |
 | `python scripts/check_app_coverage.py` | passes: per-file floors and the 800-line file budget |
 | `flutter test test/golden` | 9 golden renders, all passed |
 | `scripts/smoke_api.ps1` | health ok · unauthenticated `/v1/news` correctly 401 |
-| Release APK, code 61 | `SLNews-1.0.0-61.apk`, 74.0 MiB fat APK |
-| Release AAB, code 61 | `SLNews-1.0.0+61.aab`, 68.6 MiB (71,904,245 bytes), SHA-256 matches the checklist, `jarsigner -verify` passes |
+| Release APK, code 79 | `SLNews-1.0.0-79.apk`, 79.5 MiB fat APK (debug-signed locally; the upload key lives in CI) |
+| Release AAB, code 79 | `SLNews-1.0.0+79.aab` produced by CI, signed with the upload key; `jarsigner -verify` passes |
 
 Splitting per ABI (`scripts/build_apk.ps1 -SplitPerAbi`) produces one APK per ABI
 instead of a single fat APK.
