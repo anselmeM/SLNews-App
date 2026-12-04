@@ -14,6 +14,11 @@ than certified metrics.
 >
 > Refreshed 2026-12-03 at code 79: the suite is **925 tests** with **82.73 %**
 > line coverage; the figures below were refreshed to that run.
+>
+> Release-hardening update 2026-12-03: Android R8/resource shrinking is enabled
+> with retained Flutter/plugin entry points, CI now retains the release mapping
+> artifact, protected/store builds require a Sentry DSN, and the shipping scope is
+> explicitly Android-only until the iOS signing/device workflow exists.
 
 ---
 

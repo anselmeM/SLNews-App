@@ -25,9 +25,11 @@ Treat its release as the last step, after the services are verified.
    - `https://sl-news.vercel.app/api/health`
    - `https://slnewsapiscapper.onrender.com/api/health`
 4. Crash reporting verified (section 3).
-5. Install the release APK on a physical device and walk: For You → article →
+5. Download and retain the AAB's `slnews-r8-mapping` artifact; record its run URL
+   with the release ticket before uploading the bundle.
+6. Install the release APK on a physical device and walk: For You → article →
    save → follow a topic → Sports → Markets. Check the account row and alerts.
-6. Store listing, data-safety and content-rating answers still match behaviour.
+7. Store listing, data-safety and content-rating answers still match behaviour.
 
 ## 3. Verifying crash reporting before a release
 
@@ -41,9 +43,13 @@ flutter build apk --release \
   --dart-define=SENTRY_VERIFY=true
 ```
 
-Install it, open **Settings → About → Send test exception**, then confirm the
-event in the Sentry project for the release version. Do not ship the
-`SENTRY_VERIFY` build; rebuild without that define.
+Install it on a real device, open **Settings → About**, and run both **Send test
+event** and **Send test exception**. Record the event IDs shown by the app. In
+Sentry, confirm both `verification=release` events use the exact candidate release
+(`slnews-mobile@1.0.0+<code>`) and `production` environment, and verify the
+exception's stack trace is readable. Do not upload the `SENTRY_VERIFY` build;
+rebuild the exact version without that define and compare the candidate SHA-256
+before upload.
 
 If no event arrives, check in this order: the DSN is present in the APK
 (`strings libapp.so | grep -i sentry`), the device has network, and the Sentry

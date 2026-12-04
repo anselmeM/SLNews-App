@@ -68,10 +68,12 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            // Shrinking stays off: R8 rules for every plugin would need
-            // per-plugin validation, and the APK is small already.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 

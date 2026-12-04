@@ -50,5 +50,10 @@ void main() {
         returnsNormally,
       );
     });
+
+    test('verification helpers do not emit without a DSN', () async {
+      expect(await sendTestEvent(), isNull);
+      expect(await sendTestException(), isNull);
+    });
   });
 }

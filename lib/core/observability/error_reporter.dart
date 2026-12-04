@@ -24,20 +24,35 @@ void reportError(Object error, {StackTrace? stackTrace, String? where}) {
 
 /// Sends a harmless event so a configured project can be verified by hand.
 ///
-/// Only reachable from a debug build with reporting enabled; release builds hide
-/// the Settings row that calls it.
-Future<void> sendTestEvent() async {
-  if (!SentrySettings.fromEnvironment().isEnabled) return;
-  await Sentry.captureMessage('SLNews test event', level: SentryLevel.info);
+/// Reachable in debug builds or an explicit `SENTRY_VERIFY` release candidate.
+Future<String?> sendTestEvent() async {
+  if (!SentrySettings.fromEnvironment().isEnabled) return null;
+  final sentryId = await Sentry.captureMessage(
+    'SLNews release verification',
+    level: SentryLevel.info,
+    withScope: (Scope scope) {
+      scope.setTag('verification', 'release');
+      scope.setTag('verification_kind', 'message');
+    },
+  );
+  return sentryId.toString();
 }
 
 /// Throws and captures a deliberate exception, the workflow Sentry's Flutter guide
 /// recommends for verifying a project end to end.
-Future<void> sendTestException() async {
-  if (!SentrySettings.fromEnvironment().isEnabled) return;
+Future<String?> sendTestException() async {
+  if (!SentrySettings.fromEnvironment().isEnabled) return null;
   try {
     throw StateError('This is test exception');
   } catch (error, stackTrace) {
-    await Sentry.captureException(error, stackTrace: stackTrace);
+    final sentryId = await Sentry.captureException(
+      error,
+      stackTrace: stackTrace,
+      withScope: (Scope scope) {
+        scope.setTag('verification', 'release');
+        scope.setTag('verification_kind', 'exception');
+      },
+    );
+    return sentryId.toString();
   }
 }

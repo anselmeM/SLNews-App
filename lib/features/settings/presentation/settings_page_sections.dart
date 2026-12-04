@@ -223,11 +223,17 @@ extension _SettingsSections on SettingsPage {
                 SentrySettings.fromEnvironment().isEnabled)
               SettingsValueRow(
                 title: 'Send test event',
-                subtitle: 'Sends one message event so the Sentry project can be verified.',
+                subtitle:
+                    'Sends a release-tagged message and shows its Sentry event ID.',
                 onTap: () async {
-                  await sendTestEvent();
+                  final String? eventId = await sendTestEvent();
                   if (context.mounted) {
-                    _showSnack(context, 'Test event sent to Sentry.');
+                    _showSnack(
+                      context,
+                      eventId == null
+                          ? 'Sentry is not configured.'
+                          : 'Sentry event: $eventId',
+                    );
                   }
                 },
               ),
@@ -235,11 +241,17 @@ extension _SettingsSections on SettingsPage {
                 SentrySettings.fromEnvironment().isEnabled)
               SettingsValueRow(
                 title: 'Send test exception',
-                subtitle: "Captures a deliberate exception, as Sentry's guide suggests.",
+                subtitle:
+                    'Captures a release-tagged exception and shows its Sentry event ID.',
                 onTap: () async {
-                  await sendTestException();
+                  final String? eventId = await sendTestException();
                   if (context.mounted) {
-                    _showSnack(context, 'Test exception sent to Sentry.');
+                    _showSnack(
+                      context,
+                      eventId == null
+                          ? 'Sentry is not configured.'
+                          : 'Sentry exception: $eventId',
+                    );
                   }
                 },
               ),

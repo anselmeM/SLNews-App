@@ -134,7 +134,14 @@ try {
         Write-Host "  define  : $name=$shown"
     }
     if ($defineArgs.Count -eq 0) {
-        Write-Warning 'No --dart-define values: no identity and no scraper key, so the scraper API and sign-in are disabled in this build.'
+        Write-Warning 'No --dart-define values: sign-in and crash reporting are disabled; public news/video endpoints and bundled fallback content remain available.'
+    }
+    if ($Aab -and -not $defines.ContainsKey('SENTRY_DSN')) {
+        throw 'SENTRY_DSN is required for an AAB; refusing to build an unobservable store artefact.'
+    }
+    if ($defines.ContainsKey('SLNEWS_API_KEY') -and
+        -not [string]::IsNullOrWhiteSpace($defines['SLNEWS_API_KEY'])) {
+        Write-Warning 'SLNEWS_API_KEY is set: the static credential is extractable from the binary. Omit it for production; public and Clerk-token authentication are supported.'
     }
 
     # --- Gates -------------------------------------------------------------------
