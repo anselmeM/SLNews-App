@@ -34,8 +34,8 @@ in a small number of high-churn orchestration files, not in the module layout.**
 
 **Largest remaining drags (after the 2026-11-28 remediation pass)**
 
-1. `createAppRouter` — 241 lines; declarative but expensive to review as one unit.
-2. The structure gate now has only one allowlisted function above 150 lines;
+1. `createAppRouter` (241 lines) was split into route groups on 2026-12-03.
+2. The structure gate now has no allowlisted functions above 150 lines;
    remaining >80-line warnings are potential follow-on targets.
 3. Presentation duplication is down to **9.0%** but 16 files remain over 400
    lines; the next targets are the router, settings sections and the remaining
@@ -79,12 +79,13 @@ in a small number of high-churn orchestration files, not in the module layout.**
 | Docs/branches | no index | `docs/README.md` + branch-hygiene policy | review |
 | Full suite / coverage | 907 / 79.43% | **925 / 82.73%** | local + CI |
 
-Remaining long-function allowlist: `createAppRouter` (241).
+No functions above 150 lines remain on the long-function allowlist.
 `AppTheme._build` (per-component builders), `AdCard.build` (named
 sub-builders), `ArticleActionBar.build` (named action builders), and
 `SportsLeagueSection.build` (named section builders) were removed from the
 allowlist on 2026-12-03. `ForYouViewModel.build` now measures 79 lines,
-down from 171, after extraction into feed-stage helpers.
+down from 171, after extraction into feed-stage helpers. `createAppRouter`
+was the final allowlisted function and was split into route groups.
 Max complexity is now `Article.copyWith` at 48. These are the next extraction
 candidates; do not grow the allowlist.
 
