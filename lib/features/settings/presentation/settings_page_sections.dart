@@ -223,8 +223,7 @@ extension _SettingsSections on SettingsPage {
                 SentrySettings.fromEnvironment().isEnabled)
               SettingsValueRow(
                 title: 'Send test event',
-                subtitle:
-                    'Sends a release-tagged message and shows its Sentry event ID.',
+                subtitle: 'Sends a release-tagged message and shows its Sentry event ID.',
                 onTap: () async {
                   final String? eventId = await sendTestEvent();
                   if (context.mounted) {
@@ -241,8 +240,7 @@ extension _SettingsSections on SettingsPage {
                 SentrySettings.fromEnvironment().isEnabled)
               SettingsValueRow(
                 title: 'Send test exception',
-                subtitle:
-                    'Captures a release-tagged exception and shows its Sentry event ID.',
+                subtitle: 'Captures a release-tagged exception and shows its Sentry event ID.',
                 onTap: () async {
                   final String? eventId = await sendTestException();
                   if (context.mounted) {
