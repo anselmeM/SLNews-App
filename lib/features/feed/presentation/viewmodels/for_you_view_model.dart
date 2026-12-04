@@ -72,6 +72,20 @@ class ForYouFeed {
   bool get hasBreaking => breakingAlert != null;
 }
 
+class _ForYouStreamResult {
+  const _ForYouStreamResult({
+    required this.stories,
+    required this.briefing,
+    required this.breakingCount,
+    required this.breakingAlert,
+  });
+
+  final List<Article> stories;
+  final List<Article> briefing;
+  final int breakingCount;
+  final Article? breakingAlert;
+}
+
 /// Derives [ForYouFeed] from the four ingest-backed streams.
 ///
 /// Pure Dart (no widgets, no I/O) so the merge/order/limit rules can be
@@ -251,13 +265,15 @@ abstract final class ForYouViewModel {
     bool personalizeFeed = false,
     Set<String> dismissedIds = const <String>{},
   }) {
-    List<Article> visible(List<Article> stories) => stories
-        .where((Article article) => !dismissedIds.contains(article.id))
-        .toList(growable: false);
-
-    final List<Article> visibleTop = visible(topStories);
-    final List<Article> visibleLocation = visible(locationStories);
-    final List<Article> visibleExtra = visible(extraStories);
+    final List<Article> visibleTop = _visibleStories(topStories, dismissedIds);
+    final List<Article> visibleLocation = _visibleStories(
+      locationStories,
+      dismissedIds,
+    );
+    final List<Article> visibleExtra = _visibleStories(
+      extraStories,
+      dismissedIds,
+    );
     final List<Article> merged = merge(
       visibleTop,
       locationStories: visibleLocation,
@@ -266,9 +282,138 @@ abstract final class ForYouViewModel {
     final DateTime reference = now ?? appNow();
     final DateTime breakingCutoff = reference.subtract(breakingWindow);
 
-    // The home surfaces are Sierra Leone-first, then international, then a
-    // small sports tail. Sports-only feeds are numerous and would otherwise
-    // crowd out local reporting.
+    final List<Article> hero = _heroStories(
+      visibleTop,
+      followingIds,
+      signals,
+      reference,
+      heroLimit,
+      personalizeFeed,
+    );
+
+    final Set<String> heroIds = <String>{
+      for (final Article article in hero) article.id,
+    };
+
+    final List<Article> followingStories = _followingStories(
+      merged,
+      heroIds,
+      signals,
+      personalizeFeed,
+    );
+    final Set<String> followingIdsInRail = <String>{
+      for (final Article article in followingStories) article.id,
+    };
+
+    final _ForYouStreamResult streams = _buildStreams(
+      visibleLocation,
+      merged,
+      heroIds,
+      followingIdsInRail,
+      followingIds,
+      signals,
+      reference,
+      sportsOutsideLimit,
+      personalizeFeed,
+      breakingCutoff,
+    );
+    return ForYouFeed(
+      hero: hero,
+      stream: streams.stories,
+      briefing: streams.briefing,
+      followingStories: List<Article>.unmodifiable(followingStories),
+      breakingCount: streams.breakingCount,
+      breakingAlert: streams.breakingAlert,
+      activeLocation: activeLocation,
+      isOffline: isOffline,
+      lastSyncedAt: lastSyncedAt,
+    );
+  }
+
+  static _ForYouStreamResult _buildStreams(
+    List<Article> visibleLocation,
+    List<Article> merged,
+    Set<String> heroIds,
+    Set<String> followingIdsInRail,
+    Set<String> followingIds,
+    ReaderSignals signals,
+    DateTime reference,
+    int sportsOutsideLimit,
+    bool personalizeFeed,
+    DateTime breakingCutoff,
+  ) {
+    final List<Article> localStream = _localStories(
+      visibleLocation,
+      heroIds,
+      followingIdsInRail,
+      followingIds,
+      signals,
+      reference,
+      personalizeFeed,
+    );
+    final Set<String> shown = <String>{
+      for (final Article article in localStream) article.id,
+      ...heroIds,
+      ...followingIdsInRail,
+    };
+    final List<Article> latestStream = _latestStories(
+      merged,
+      shown,
+      followingIdsInRail,
+      followingIds,
+      signals,
+      reference,
+      personalizeFeed,
+    );
+    final List<Article> sportsStream = _sportsStories(
+      merged,
+      heroIds,
+      sportsOutsideLimit,
+      followingIds,
+      signals,
+      reference,
+      personalizeFeed,
+    );
+    final List<Article> activeBreaking = _activeBreaking(
+      merged,
+      breakingCutoff,
+    );
+    final List<Article> stories = <Article>[
+      ...localStream,
+      ...latestStream,
+      ...sportsStream,
+    ];
+    final Article? breakingAlert = activeBreaking.isEmpty
+        ? null
+        : activeBreaking.first;
+    return _ForYouStreamResult(
+      stories: stories,
+      briefing: List<Article>.unmodifiable(
+        _briefingStories(stories, breakingAlert),
+      ),
+      breakingCount: activeBreaking.length,
+      breakingAlert: breakingAlert,
+    );
+  }
+
+  static List<Article> _visibleStories(
+    List<Article> stories,
+    Set<String> dismissedIds,
+  ) {
+    return stories
+        .where((Article article) => !dismissedIds.contains(article.id))
+        .toList(growable: false);
+  }
+
+  static List<Article> _heroStories(
+    List<Article> visibleTop,
+    Set<String> followingIds,
+    ReaderSignals signals,
+    DateTime reference,
+    int heroLimit,
+    bool personalizeFeed,
+  ) {
+    // Keep the hero local-first; sports fill it only when no other stories exist.
     final List<Article> heroCandidates = visibleTop
         .where((Article article) => !FeedMix.isSports(article))
         .toList(growable: false);
@@ -282,29 +427,37 @@ abstract final class ForYouViewModel {
     final List<Article> heroPool = heroCandidates.isNotEmpty
         ? heroCandidates
         : visibleTop;
-    final List<Article> hero = personalizeFeed
+    return personalizeFeed
         ? PersonalizationEngine.diversify(heroPool, limit: heroLimit)
         : heroPool.take(heroLimit).toList(growable: false);
+  }
 
-    final Set<String> heroIds = <String>{
-      for (final Article article in hero) article.id,
-    };
-
-    // Explicit follows get their own, explainable rail. Keep these stories out
-    // of the stream so they cannot appear twice in one scroll.
-    final List<Article> followingStories = personalizeFeed
+  static List<Article> _followingStories(
+    List<Article> merged,
+    Set<String> heroIds,
+    ReaderSignals signals,
+    bool personalizeFeed,
+  ) {
+    // Keep explicit follows out of the stream to avoid duplicate stories.
+    return personalizeFeed
         ? PersonalizationEngine.followedStories(
             merged,
             signals,
             excludeIds: heroIds,
           )
         : const <Article>[];
-    final Set<String> followingIdsInRail = <String>{
-      for (final Article article in followingStories) article.id,
-    };
+  }
 
-    // Local stream: the location feed, minus whatever the carousel or followed
-    // rail consumed.
+  static List<Article> _localStories(
+    List<Article> visibleLocation,
+    Set<String> heroIds,
+    Set<String> followingIdsInRail,
+    Set<String> followingIds,
+    ReaderSignals signals,
+    DateTime reference,
+    bool personalizeFeed,
+  ) {
+    // Exclude stories already consumed by the hero or follows rail.
     final List<Article> localStream = visibleLocation
         .where(
           (Article article) =>
@@ -321,14 +474,19 @@ abstract final class ForYouViewModel {
       now: reference,
       personalize: personalizeFeed,
     );
-    final Set<String> shown = <String>{
-      for (final Article article in localStream) article.id,
-      ...heroIds,
-      ...followingIdsInRail,
-    };
+    return localStream;
+  }
 
-    // Latest stream: every non-sports merged story the reader cannot already
-    // see above, then the capped sports tail.
+  static List<Article> _latestStories(
+    List<Article> merged,
+    Set<String> shown,
+    Set<String> followingIdsInRail,
+    Set<String> followingIds,
+    ReaderSignals signals,
+    DateTime reference,
+    bool personalizeFeed,
+  ) {
+    // Fill the latest stream with unseen, non-sports stories.
     final List<Article> latestStream = merged
         .where(
           (Article article) =>
@@ -345,6 +503,18 @@ abstract final class ForYouViewModel {
       now: reference,
       personalize: personalizeFeed,
     );
+    return latestStream;
+  }
+
+  static List<Article> _sportsStories(
+    List<Article> merged,
+    Set<String> heroIds,
+    int sportsOutsideLimit,
+    Set<String> followingIds,
+    ReaderSignals signals,
+    DateTime reference,
+    bool personalizeFeed,
+  ) {
     final List<Article> sportsPool = merged
         .where(
           (Article article) =>
@@ -364,48 +534,33 @@ abstract final class ForYouViewModel {
         (Article a, Article b) => b.publishedAt.compareTo(a.publishedAt),
       );
     }
-    final List<Article> sportsStream = sportsPool
-        .take(sportsOutsideLimit)
-        .toList(growable: false);
+    return sportsPool.take(sportsOutsideLimit).toList(growable: false);
+  }
 
-    final List<Article> activeBreaking =
-        merged
-            .where(
-              (Article article) =>
-                  article.isBreaking &&
-                  article.publishedAt.isAfter(breakingCutoff),
-            )
-            .toList(growable: false)
-          ..sort(
-            (Article a, Article b) => b.publishedAt.compareTo(a.publishedAt),
-          );
+  static List<Article> _activeBreaking(
+    List<Article> merged,
+    DateTime breakingCutoff,
+  ) {
+    return merged
+        .where(
+          (Article article) =>
+              article.isBreaking && article.publishedAt.isAfter(breakingCutoff),
+        )
+        .toList(growable: false)
+      ..sort((Article a, Article b) => b.publishedAt.compareTo(a.publishedAt));
+  }
 
-    final List<Article> stream = <Article>[
-      ...localStream,
-      ...latestStream,
-      ...sportsStream,
-    ];
-    final Article? breakingAlert = activeBreaking.isEmpty
-        ? null
-        : activeBreaking.first;
+  static List<Article> _briefingStories(
+    List<Article> stream,
+    Article? breakingAlert,
+  ) {
     final List<Article> briefing = <Article>[];
     for (final Article article in stream) {
       if (article.id == breakingAlert?.id) continue;
       briefing.add(article);
       if (briefing.length == 3) break;
     }
-
-    return ForYouFeed(
-      hero: hero,
-      stream: stream,
-      briefing: List<Article>.unmodifiable(briefing),
-      followingStories: List<Article>.unmodifiable(followingStories),
-      breakingCount: activeBreaking.length,
-      breakingAlert: breakingAlert,
-      activeLocation: activeLocation,
-      isOffline: isOffline,
-      lastSyncedAt: lastSyncedAt,
-    );
+    return briefing;
   }
 }
 
