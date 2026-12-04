@@ -26,7 +26,6 @@ COMPLEXITY_WARN = 30
 
 # Current grandfathered functions. Remove a line as each is split.
 ALLOWED_LONG: set[str] = {
-    "lib/core/routing/app_router.dart::createAppRouter",
 }
 ALLOWED_COMPLEXITY: set[str] = set()
 
