@@ -28,7 +28,6 @@ COMPLEXITY_WARN = 30
 ALLOWED_LONG: set[str] = {
     "lib/core/routing/app_router.dart::createAppRouter",
     "lib/features/feed/presentation/viewmodels/for_you_view_model.dart::build",
-    "lib/features/sports/presentation/widgets/sports_league_section.dart::build",
 }
 ALLOWED_COMPLEXITY: set[str] = set()
 
