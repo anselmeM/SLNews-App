@@ -29,7 +29,6 @@ ALLOWED_LONG: set[str] = {
     "lib/core/routing/app_router.dart::createAppRouter",
     "lib/features/feed/presentation/viewmodels/for_you_view_model.dart::build",
     "lib/features/sports/presentation/widgets/sports_league_section.dart::build",
-    "lib/core/widgets/ad_card.dart::build",
     "lib/features/article/presentation/widgets/article_action_bar.dart::build",
 }
 ALLOWED_COMPLEXITY: set[str] = set()

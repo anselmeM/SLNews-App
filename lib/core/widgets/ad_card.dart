@@ -10,6 +10,10 @@ import 'sl_network_image.dart';
 /// The creative is painted locally (brand gradient + simulated offer card) so
 /// the unit renders identically offline, always carries the `Ad` label and
 /// disclosure line, and never masquerades as editorial content.
+///
+/// `build` only assembles the shell; the header creative, the body row and
+/// each small part have their own helper so a change to one piece does not
+/// require reading the whole card.
 class AdCard extends StatelessWidget {
   const AdCard({
     super.key,
@@ -24,14 +28,6 @@ class AdCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color start = _parseHex(
-      unit.brandAccentHex,
-      context.colors.accentGradientStart,
-    );
-    final Color end = _parseHex(
-      unit.brandHex,
-      context.colors.accentGradientEnd,
-    );
     return Semantics(
       label: 'Advertisement: ${unit.advertiser}',
       child: Material(
@@ -40,153 +36,195 @@ class AdCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[_buildHeader(context), _buildBody(context)],
+        ),
+      ),
+    );
+  }
+
+  /// Brand header: the gradient panel stacked over the optional sold
+  /// creative, carrying the headline, offer, AD tag and disclosure.
+  Widget _buildHeader(BuildContext context) {
+    final Color start = _parseHex(
+      unit.brandAccentHex,
+      context.colors.accentGradientStart,
+    );
+    final Color end = _parseHex(
+      unit.brandHex,
+      context.colors.accentGradientEnd,
+    );
+    return InkWell(
+      onTap: () {
+        if (onOpened != null) {
+          onOpened!(unit);
+        } else {
+          onCtaPressed?.call();
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[start, end],
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.xxl,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Stack(
           children: <Widget>[
-            InkWell(
-              onTap: () {
-                if (onOpened != null) {
-                  onOpened!(unit);
-                } else {
-                  onCtaPressed?.call();
-                }
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: <Color>[start, end],
-                  ),
-                ),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.xxl,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: Stack(
-                  children: <Widget>[
-                    // Optional sold-creative image sits under the copy. A
-                    // stronger scrim keeps white text readable on photos.
-                    if (unit.imageUrl != null && unit.imageUrl!.isNotEmpty)
-                      Positioned.fill(
-                        child: SlNetworkImage(
-                          url: unit.imageUrl,
-                          fit: BoxFit.cover,
-                          placeholderLabel: unit.advertiser,
-                          semanticLabel: unit.altText,
-                          seed: unit.id,
-                        ),
-                      ),
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: unit.imageUrl != null
-                                ? const <Color>[
-                                    Color(0x66000000),
-                                    Color(0x99000000),
-                                    Color(0xCC000000),
-                                  ]
-                                : const <Color>[
-                                    Color(0x00000000),
-                                    Color(0x0D000000),
-                                    Color(0x33000000),
-                                  ],
-                            stops: const <double>[0, 0.55, 1],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          unit.headline,
-                          style: context.typography.sectionTitle.copyWith(
-                            color: Colors.white,
-                            fontSize: 24,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        if (unit.assetLabel != null) ...<Widget>[
-                          const SizedBox(height: AppSpacing.lg),
-                          Center(child: _OfferCard(unit: unit)),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
-                        Row(
-                          children: <Widget>[
-                            Text(
-                              'AD',
-                              style: context.typography.overline.copyWith(
-                                color: const Color(0xCCFFFFFF),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            const Icon(
-                              Icons.info_outline,
-                              size: 13,
-                              color: Color(0xCCFFFFFF),
-                            ),
-                          ],
-                        ),
-                        if (unit.disclosure != null) ...<Widget>[
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            unit.disclosure!,
-                            style: context.typography.overline.copyWith(
-                              color: const Color(0x99FFFFFF),
-                              letterSpacing: 0,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      unit.body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.button,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  FilledButton(
-                    onPressed: onCtaPressed,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: context.colors.surfaceMuted,
-                      foregroundColor: context.colors.onSurface,
-                      minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(15)),
-                      ),
-                    ),
-                    child: Text(unit.ctaLabel),
-                  ),
-                ],
-              ),
-            ),
+            // Optional sold-creative image sits under the copy. A
+            // stronger scrim keeps white text readable on photos.
+            if (unit.imageUrl != null && unit.imageUrl!.isNotEmpty)
+              _buildSoldImage(),
+            _buildScrim(),
+            _buildCopy(context),
           ],
         ),
       ),
+    );
+  }
+
+  /// The optional sold-creative photo painted under the copy.
+  Widget _buildSoldImage() {
+    return Positioned.fill(
+      child: SlNetworkImage(
+        url: unit.imageUrl,
+        fit: BoxFit.cover,
+        placeholderLabel: unit.advertiser,
+        semanticLabel: unit.altText,
+        seed: unit.id,
+      ),
+    );
+  }
+
+  /// Readability scrim: dark over photos, a light vignette over the flat
+  /// gradient, so the white copy stays legible either way.
+  Widget _buildScrim() {
+    return Positioned.fill(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: unit.imageUrl != null
+                ? const <Color>[
+                    Color(0x66000000),
+                    Color(0x99000000),
+                    Color(0xCC000000),
+                  ]
+                : const <Color>[
+                    Color(0x00000000),
+                    Color(0x0D000000),
+                    Color(0x33000000),
+                  ],
+            stops: const <double>[0, 0.55, 1],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Copy stack: headline, offer card, AD tag and disclosure line.
+  Widget _buildCopy(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          unit.headline,
+          style: context.typography.sectionTitle.copyWith(
+            color: Colors.white,
+            fontSize: 24,
+            letterSpacing: -0.2,
+          ),
+        ),
+        if (unit.assetLabel != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          Center(child: _OfferCard(unit: unit)),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        _buildAdTag(context),
+        if (unit.disclosure != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          _buildDisclosure(context),
+        ],
+      ],
+    );
+  }
+
+  /// The `AD` tag plus info glyph that keeps the unit labelled.
+  Widget _buildAdTag(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Text(
+          'AD',
+          style: context.typography.overline.copyWith(
+            color: const Color(0xCCFFFFFF),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        const Icon(Icons.info_outline, size: 13, color: Color(0xCCFFFFFF)),
+      ],
+    );
+  }
+
+  /// Sponsored-content disclosure line, rendered only when the unit carries
+  /// one.
+  Widget _buildDisclosure(BuildContext context) {
+    return Text(
+      unit.disclosure!,
+      style: context.typography.overline.copyWith(
+        color: const Color(0x99FFFFFF),
+        letterSpacing: 0,
+        fontSize: 9,
+      ),
+    );
+  }
+
+  /// Under-copy row: the ad body next to the call to action.
+  Widget _buildBody(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              unit.body,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.typography.button,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          _buildCta(context),
+        ],
+      ),
+    );
+  }
+
+  /// Call-to-action pill; inert but still laid out when no handler is wired.
+  Widget _buildCta(BuildContext context) {
+    return FilledButton(
+      onPressed: onCtaPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: context.colors.surfaceMuted,
+        foregroundColor: context.colors.onSurface,
+        minimumSize: const Size(0, 30),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(15)),
+        ),
+      ),
+      child: Text(unit.ctaLabel),
     );
   }
 
