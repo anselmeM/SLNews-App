@@ -205,6 +205,9 @@ jobs:
           DEFINES="--dart-define=SLNEWS_RELEASE=slnews-mobile@$VERSION"
           if [ -n "$SENTRY_DSN" ]; then
             DEFINES="$DEFINES --dart-define=SENTRY_DSN=$SENTRY_DSN --dart-define=SENTRY_ENV=production"
+          else
+            echo "::error::SENTRY_DSN is not set; refusing to produce an unobservable protected-branch release."
+            exit 1
           fi
           if [ -n "$CLERK_PUBLISHABLE_KEY" ]; then
             DEFINES="$DEFINES --dart-define=CLERK_PUBLISHABLE_KEY=$CLERK_PUBLISHABLE_KEY"
@@ -212,9 +215,10 @@ jobs:
             echo "::warning::CLERK_PUBLISHABLE_KEY is not set; the app runs anonymously"
           fi
           if [ -n "$SLNEWS_API_KEY" ]; then
+            echo "::warning::SLNEWS_API_KEY is set; this extracts a static credential into the mobile binary. Prefer the keyless production profile."
             DEFINES="$DEFINES --dart-define=SLNEWS_API_KEY=$SLNEWS_API_KEY"
           else
-            echo "::warning::SLNEWS_API_KEY is not set; /v1/videos is unavailable to signed-out readers and the rail uses the bundled clips"
+            echo "Token-only/public mode: anonymous readers use the public news/video endpoints; signed-in readers use Clerk session tokens."
           fi
           flutter build apk --release --split-per-abi $DEFINES
 
@@ -307,7 +311,8 @@ jobs:
           if [ -n "$SENTRY_DSN" ]; then
             DEFINES="$DEFINES --dart-define=SENTRY_DSN=$SENTRY_DSN --dart-define=SENTRY_ENV=production"
           else
-            echo "::warning::SENTRY_DSN is not set; building without crash reporting"
+            echo "::error::SENTRY_DSN is not set; refusing to produce an unobservable store bundle."
+            exit 1
           fi
           if [ -n "$CLERK_PUBLISHABLE_KEY" ]; then
             DEFINES="$DEFINES --dart-define=CLERK_PUBLISHABLE_KEY=$CLERK_PUBLISHABLE_KEY"
@@ -315,9 +320,10 @@ jobs:
             echo "::warning::CLERK_PUBLISHABLE_KEY is not set; the app runs anonymously, so sign-in, account sync and push registration stay off"
           fi
           if [ -n "$SLNEWS_API_KEY" ]; then
+            echo "::warning::SLNEWS_API_KEY is set; this extracts a static credential into the mobile binary. Prefer the keyless production profile."
             DEFINES="$DEFINES --dart-define=SLNEWS_API_KEY=$SLNEWS_API_KEY"
           else
-            echo "::warning::SLNEWS_API_KEY is not set; /v1/videos is unavailable to signed-out readers and the rail uses the bundled clips"
+            echo "Token-only/public mode: anonymous readers use the public news/video endpoints; signed-in readers use Clerk session tokens."
           fi
           flutter build appbundle --release $DEFINES
 
@@ -326,4 +332,11 @@ jobs:
         with:
           name: slnews-appbundle
           path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: slnews-r8-mapping
+          path: build/app/outputs/mapping/release/mapping.txt
           if-no-files-found: error

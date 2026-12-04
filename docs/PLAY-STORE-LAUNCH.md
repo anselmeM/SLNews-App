@@ -19,6 +19,10 @@ licensing, privacy policy and accounts. Realistic first-submission date: **2–4
 depending on whether your Play account is personal (adds a mandatory 14-day closed
 test) or organisation.
 
+**Shipping scope:** this checklist is for Android `1.0.0` only. Keep the iOS
+source project out of the release claim until a macOS CI build, App Store signing,
+APNs setup and a real-device iOS pass have completed.
+
 | Area | Ready | Why |
 | --- | --- | --- |
 | Core product (reading, offline, search, sections, reel, stocks, sports) | **~90 %** | see `docs/FEATURE-GAPS.md` for the remaining reference gaps |
@@ -255,8 +259,8 @@ submission blocker; a launch-quality item.
 
 - [x] Adaptive + legacy icons, branded splash, Play 512 icon and 1024×500 feature graphic
 - [~] AAB script and CI job in place, first bundle built and signature-verified; still
-      to do: bump versionCode (currently 1) before the store upload, enrol in Play App
-      Signing, archive mapping if obfuscation is enabled
+      to do: bump versionCode before each store upload, enrol in Play App Signing,
+      and retain the uploaded AAB's R8 mapping artifact
 - [~] Privacy/terms/delete-account are live at sl-news.vercel.app; legal review, in-app
       Settings links and the in-app deletion flow remain
 - [ ] In-app account deletion works end to end; public deletion-request URL live

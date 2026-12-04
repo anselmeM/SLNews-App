@@ -38,8 +38,8 @@ Sources of truth:
 - **Local builds**: `$env:SENTRY_DSN` is picked up by `scripts/build_apk.ps1`; the AAB
   script reads it directly and stamps the release.
 - **CI**: repository secret `SENTRY_DSN`, passed to the build as a dart-define by
-  the `bundle` job in `build-apk.yml` and the protected-branch APK step. A build without the secret logs
-  a warning and ships without reporting — it does not fail.
+  the `bundle` job in `build-apk.yml` and the protected-branch APK step.
+  Protected-branch APKs and store bundles now fail when the DSN is absent.
 
 ## Creating the Sentry projects (org `firstmiledevs`)
 
@@ -59,9 +59,10 @@ The project exists (created by the Flutter wizard) and its DSN is stored as the
 4. **Settings → Inbound Filters**: enable "Filter out errors known to be caused by browser
    extensions" (harmless) and set a **rate limit** (e.g. 1 000 events/day) so a loop cannot
    exhaust quota.
-5. **Settings → Release details**: no upload step needed — builds are not obfuscated, so
-   Dart stack traces are readable. Native symbolication comes from Play/Android automatic
-   mapping; add `sentry-cli` symbol upload later only if obfuscation is enabled.
+5. **Settings → Release details**: Android releases use R8. Archive the Gradle
+   `mapping.txt` generated with each candidate and upload it through Sentry or
+   Play before investigating minified native stack traces. Dart stack traces do
+   not use Dart obfuscation yet.
 
 The wizard's own token is scoped for release uploads only (the API answers 403 for
 project metadata); the DSN was copied from the project UI and stored as a secret, never in
@@ -70,11 +71,14 @@ source.
 ## Verifying a report
 
 1. Build with the DSN: `$env:SENTRY_DSN='…'; powershell -File scripts/build_apk.ps1`.
-2. In a **debug** build — or a release build compiled with
+2. In a **debug** build — or a release candidate compiled with
    `--dart-define=SENTRY_VERIFY=true` — Settings → About shows two actions (only when
    reporting is enabled): **Send test event** posts a message, and **Send test exception** throws and
-   captures `StateError('This is test exception')` — the same check Sentry's Flutter guide
-   recommends. Both appear in the project's Issues within seconds.
+   captures `StateError('This is test exception')`. Both set
+   `verification=release` and show the returned Sentry event ID in the app.
+   Record the message and exception IDs, confirm both show the candidate release
+   and `production` environment, then rebuild the upload candidate without
+   `SENTRY_VERIFY=true`.
 3. Or use the real path: the bootstrap error screen calls `reportError`, and uncaught Dart
    errors go through Sentry's handlers automatically.
 
@@ -88,7 +92,8 @@ source.
       available.
 - [ ] "Prevent Storing of IP Addresses" enabled for the project (Sentry UI).
 - [ ] Daily rate limit set in Inbound Filters (Sentry UI).
-- [ ] Verify from a device with the verification APK (Settings → About).
+- [ ] Verify from a real device with the verification APK (Settings → About), and
+      record both Sentry event IDs in the release checklist.
 - [x] Checklist B6 closed.
 
 ## Deliberately not collected

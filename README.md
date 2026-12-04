@@ -1,7 +1,7 @@
 # SLNews app — the Flutter product
 
 
-A cross-platform (iOS + Android) news reader for Sierra Leonean news, built with
+A Flutter iOS + Android news reader for Sierra Leonean news, built with
 Flutter on a clean, offline-first architecture. The interface reproduces the
 Samsung News reference layout: a persistent four-tab bar, a graded hero carousel
 with overlaid headlines, compact feed cards with inline like/more actions, a live
@@ -15,6 +15,10 @@ scoreboard, and a follow/subscription tab.
 | Ingest | RSS/Atom (`xml`), REST + GraphQL/JSON endpoints (`dio`) |
 | Offline | Hive cache + preferences, bundled seed content, always renders |
 | Platforms | Android (APK), iOS (Xcode project included) |
+
+> **Release scope:** `1.0.0` is currently an Android release. The iOS project is
+> maintained as source, but it is not part of store releases until an iOS
+> build/signing workflow, APNs configuration, and real-device test pass exist.
 
 ```
 lib/
@@ -105,6 +109,10 @@ keytool -genkeypair -v -keystore android/slnews-release.jks -storetype JKS \
 ```
 
 ## iOS
+
+Not a production release target yet. The local command below is a source/build
+check for macOS developers; it does not provide App Store signing, APNs or
+on-device release evidence.
 
 ```bash
 flutter build ios --release --no-codesign   # or open ios/Runner.xcworkspace

@@ -14,10 +14,13 @@ Base URL: `https://slnewsapiscapper.onrender.com` (Render web service
 | Endpoint | Auth | Notes |
 | --- | --- | --- |
 | `GET /api/health` | none | `{status, database, timestamp}`; unthrottled |
+| `GET /v1/public/news` | none | public, read-only news fallback |
+| `GET /v1/public/videos` | none | public, read-only video fallback |
 | `GET /v1/news` | `Authorization: Bearer <API_KEY>` | **primary**: `{data:[…], meta:{page,page_size,total,has_more}}` |
+| `GET /v1/videos` | bearer | authenticated versioned video contract |
 | `GET /api/news` | bearer | fallback: bare array + `X-Total-Count` header |
 | `GET /api/news/:id` | bearer | single raw row (full text lives only here) |
-| `GET /api/videos`, `/api/stats` | bearer | not consumed by the app |
+| `GET /api/stats` | bearer | not consumed by the app |
 
 `/v1` is the deliberate commercial contract: metadata + summary only
 (`id, title, summary, source, category[], url, published_at`). Article bodies are
@@ -40,11 +43,10 @@ falls back from when the network is unavailable.
   token to this host whenever the reader is signed in (`authTokenProvider` +
   `authTokenHosts`), so a shipped build can authenticate with a short-lived token
   instead of a key embedded in the binary.
-- **Enabled by either credential.** `SlNewsApiConfig.isConfigured` is true when
-  `SLNEWS_API_KEY` is non-empty *or* an identity is configured
-  (`sessionTokenAvailable`), because the scraper accepts a session token as the
-  alternative. With neither, the source issues no HTTP at all and the app serves
-  RSS + bundled seed content exactly as before.
+- **Public fallback is always enabled.** Anonymous readers use
+  `/v1/public/news` and `/v1/public/videos`. Those live read-only routes do not
+  require an embedded key. Clerk or a static key only enables the authenticated
+  variant.
 - **The session token wins** when both are present: `ApiClient` overwrites the
   `Authorization` header for allow-listed hosts, so a build that carries a key and
   a signed-in reader still sends the reader's token.
@@ -75,11 +77,12 @@ flutter run --dart-define=CLERK_PUBLISHABLE_KEY=$env:CLERK_PUBLISHABLE_KEY
 
 A static bearer key embedded in a mobile binary is extractable — an earlier build
 of this app shipped one, and it can be pulled straight out of `libapp.so`. The
-release profile therefore ships **no** key: signed-in readers present a Clerk
-session JWT, which the scraper verifies with `CLERK_SECRET_KEY` (see
-`SLNewsAPIScapper#8`). The trade-off is that a signed-out reader gets RSS + seed
-content only, because the scraper source refuses unauthenticated calls. A keyed
-build remains possible for demos, but it should not be distributed.
+release profile therefore ships **no key** by design. Signed-out readers use
+the public `/v1/public/*` routes and signed-in readers present a short-lived
+Clerk session JWT, which the scraper verifies with `CLERK_SECRET_KEY` (see
+`SLNewsAPIScapper#8`). A keyed build remains possible for isolated demos, but CI
+warns when a static key would be embedded and it must not be used for store
+distribution.
 
 ### Verifying it
 
@@ -95,6 +98,10 @@ Observed on this machine (no key configured):
 [2/3] GET /v1/news without a key         ok: unauthenticated request rejected
 [3/3] authenticated /v1/news             skipped: no API key available
 ```
+
+The release client does not rely on step 2 for content: its public routes were
+verified on 2026-12-03 and returned HTTP 200 for both `/v1/public/news` and
+`/v1/public/videos`.
 
 ## 2. Clerk (identity)
 

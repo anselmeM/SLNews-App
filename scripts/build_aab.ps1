@@ -100,7 +100,7 @@ if ($env:SENTRY_DSN) {
     $defineArgs += '--dart-define=SENTRY_DSN=' + $env:SENTRY_DSN
     Write-Host '  sentry  : DSN set, crash reporting enabled' -ForegroundColor Cyan
 } else {
-    Write-Warning 'SENTRY_DSN is not set: this bundle ships without crash reporting.'
+    throw 'SENTRY_DSN is not set: refusing to build an unobservable store bundle.'
 }
 if ($env:SENTRY_ENV) { $defineArgs += '--dart-define=SENTRY_ENV=' + $env:SENTRY_ENV }
 
