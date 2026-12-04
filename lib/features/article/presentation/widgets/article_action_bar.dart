@@ -63,137 +63,162 @@ class ArticleActionBar extends ConsumerWidget {
             ),
             child: Row(
               children: <Widget>[
-                FollowChip(
-                  isFollowing: isFollowing,
-                  dense: true,
-                  followLabel: 'Follow',
-                  followingLabel: 'Following',
-                  onPressed: () async {
-                    await ref
-                        .read(followingControllerProvider.notifier)
-                        .toggle(target);
-                    if (!context.mounted) return;
-                    _snack(
-                      context,
-                      ref
-                              .read(followingControllerProvider)
-                              .isFollowed(target.id)
-                          ? 'Following ${article.publisher.name}'
-                          : 'Unfollowed ${article.publisher.name}',
-                    );
-                  },
-                ),
+                _buildFollowAction(context, ref, target, isFollowing),
                 const Spacer(),
-                Semantics(
-                  button: true,
-                  label: 'Text size',
-                  child: Tooltip(
-                    message: 'Text size ${(settings.textScale * 100).round()}%',
-                    child: InkResponse(
-                      onTap: () => ref
-                          .read(settingsControllerProvider.notifier)
-                          .cycleTextScale(),
-                      radius: 24,
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              'aA',
-                              style: context.typography.button.copyWith(
-                                color: context.colors.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                _buildTextSizeAction(context, ref, settings),
+                if (canListen) _buildListenAction(context, ref, speaking),
+                _buildLikeAction(ref, isLiked),
+                _buildTranslateAction(context),
+                _buildShareAction(context),
+                _buildOverflowAction(context, ref),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFollowAction(
+    BuildContext context,
+    WidgetRef ref,
+    FollowTarget target,
+    bool isFollowing,
+  ) {
+    return FollowChip(
+      isFollowing: isFollowing,
+      dense: true,
+      followLabel: 'Follow',
+      followingLabel: 'Following',
+      onPressed: () async {
+        await ref.read(followingControllerProvider.notifier).toggle(target);
+        if (!context.mounted) return;
+        _snack(
+          context,
+          ref.read(followingControllerProvider).isFollowed(target.id)
+              ? 'Following ${article.publisher.name}'
+              : 'Unfollowed ${article.publisher.name}',
+        );
+      },
+    );
+  }
+
+  Widget _buildTextSizeAction(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+  ) {
+    return Semantics(
+      button: true,
+      label: 'Text size',
+      child: Tooltip(
+        message: 'Text size ${(settings.textScale * 100).round()}%',
+        child: InkResponse(
+          onTap: () =>
+              ref.read(settingsControllerProvider.notifier).cycleTextScale(),
+          radius: 24,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  'aA',
+                  style: context.typography.button.copyWith(
+                    color: context.colors.onSurface,
                   ),
-                ),
-                if (canListen)
-                  Semantics(
-                    button: true,
-                    label: speaking
-                        ? context.l10n.stopListening
-                        : context.l10n.listen,
-                    child: Tooltip(
-                      message: speaking
-                          ? context.l10n.stopListening
-                          : context.l10n.listen,
-                      child: InkResponse(
-                        radius: 24,
-                        onTap: () => ref
-                            .read(articleTtsProvider.notifier)
-                            .toggle(article),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.xs),
-                          child: Icon(
-                            speaking
-                                ? Icons.stop_circle_outlined
-                                : Icons.headphones_outlined,
-                            size: 21,
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                LikeButton(
-                  isLiked: isLiked,
-                  size: 22,
-                  semanticLabel: 'Like ${article.title}',
-                  onPressed: () => ref
-                      .read(likesControllerProvider.notifier)
-                      .toggle(article.id),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Translate story',
-                  child: Tooltip(
-                    message: 'Translate story',
-                    child: InkResponse(
-                      radius: 24,
-                      onTap: () => openTranslation(context, article),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: Icon(
-                          Icons.translate,
-                          size: 21,
-                          color: context.colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                InkResponse(
-                  radius: 24,
-                  onTap: () => _share(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: Icon(
-                      Icons.ios_share,
-                      size: 21,
-                      color: context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                OverflowMenuButton(
-                  size: 22,
-                  items: const <ArticleAction>[
-                    ArticleAction.bookmark,
-                    ArticleAction.followPublisher,
-                    ArticleAction.openInBrowser,
-                    ArticleAction.lessLikeThis,
-                  ],
-                  onSelected: (ArticleAction action) =>
-                      _handle(context, ref, action),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildListenAction(
+    BuildContext context,
+    WidgetRef ref,
+    bool speaking,
+  ) {
+    return Semantics(
+      button: true,
+      label: speaking ? context.l10n.stopListening : context.l10n.listen,
+      child: Tooltip(
+        message: speaking ? context.l10n.stopListening : context.l10n.listen,
+        child: InkResponse(
+          radius: 24,
+          onTap: () => ref.read(articleTtsProvider.notifier).toggle(article),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Icon(
+              speaking ? Icons.stop_circle_outlined : Icons.headphones_outlined,
+              size: 21,
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLikeAction(WidgetRef ref, bool isLiked) {
+    return LikeButton(
+      isLiked: isLiked,
+      size: 22,
+      semanticLabel: 'Like ${article.title}',
+      onPressed: () =>
+          ref.read(likesControllerProvider.notifier).toggle(article.id),
+    );
+  }
+
+  Widget _buildTranslateAction(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Translate story',
+      child: Tooltip(
+        message: 'Translate story',
+        child: InkResponse(
+          radius: 24,
+          onTap: () => openTranslation(context, article),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Icon(
+              Icons.translate,
+              size: 21,
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShareAction(BuildContext context) {
+    return InkResponse(
+      radius: 24,
+      onTap: () => _share(context),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xs),
+        child: Icon(
+          Icons.ios_share,
+          size: 21,
+          color: context.colors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOverflowAction(BuildContext context, WidgetRef ref) {
+    return OverflowMenuButton(
+      size: 22,
+      items: const <ArticleAction>[
+        ArticleAction.bookmark,
+        ArticleAction.followPublisher,
+        ArticleAction.openInBrowser,
+        ArticleAction.lessLikeThis,
+      ],
+      onSelected: (ArticleAction action) => _handle(context, ref, action),
     );
   }
 
