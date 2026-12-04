@@ -92,128 +92,138 @@ class SportsLeagueSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: GestureDetector(
-                    onTap: onLeagueTap,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      children: <Widget>[
-                        Icon(look.icon, color: Colors.white, size: 28),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            leagueLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.typography.screenTitle.copyWith(
-                              color: Colors.white,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: Colors.white70,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                _FollowPill(
-                  isFollowing: isFollowing,
-                  onPressed: onToggleFollow,
-                ),
-              ],
-            ),
-          ),
-          if (games.isNotEmpty)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.xs,
-              ),
+          _buildHeader(context, look),
+          if (games.isNotEmpty) _buildScoreCards(),
+          if (shownStories.isNotEmpty)
+            ..._buildStories(context, ref, shownStories),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, LeagueLook look) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: GestureDetector(
+              onTap: onLeagueTap,
+              behavior: HitTestBehavior.opaque,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  for (
-                    int index = 0;
-                    index < games.length;
-                    index++
-                  ) ...<Widget>[
-                    SizedBox(
-                      width: 250,
-                      child: GestureDetector(
-                        onTap: () => onGameTap(games[index]),
-                        child: ScoreCard(game: games[index]),
+                  Icon(look.icon, color: Colors.white, size: 28),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      leagueLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.typography.screenTitle.copyWith(
+                        color: Colors.white,
+                        fontStyle: FontStyle.italic,
                       ),
                     ),
-                    if (index != games.length - 1)
-                      const SizedBox(width: AppSpacing.md),
-                  ],
+                  ),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
                 ],
               ),
             ),
-          if (shownStories.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            _HeroStory(article: shownStories.first, onTap: onArticleTap),
-            for (final Article article in shownStories.skip(1))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: ArticleTile(
-                  article: article,
-                  showSummary: false,
-                  showThumbnail: true,
-                  onTap: () => onArticleTap(article),
-                  onLike: () {},
-                  onMore: (ArticleAction action) =>
-                      handleArticleAction(context, ref, article, action),
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: onMore,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        'More $leagueLabel stories',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.typography.meta.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 16,
-                      color: Colors.white,
-                    ),
-                  ],
-                ),
+          ),
+          _FollowPill(isFollowing: isFollowing, onPressed: onToggleFollow),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreCards() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          for (int index = 0; index < games.length; index++) ...<Widget>[
+            SizedBox(
+              width: 250,
+              child: GestureDetector(
+                onTap: () => onGameTap(games[index]),
+                child: ScoreCard(game: games[index]),
               ),
             ),
+            if (index != games.length - 1) const SizedBox(width: AppSpacing.md),
           ],
-          const SizedBox(height: AppSpacing.md),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _buildStories(
+    BuildContext context,
+    WidgetRef ref,
+    List<Article> shownStories,
+  ) {
+    return <Widget>[
+      const SizedBox(height: AppSpacing.sm),
+      _HeroStory(article: shownStories.first, onTap: onArticleTap),
+      for (final Article article in shownStories.skip(1))
+        _buildCompactStory(context, ref, article),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: onMore,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  'More $leagueLabel stories',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typography.meta.copyWith(color: Colors.white),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 16, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildCompactStory(
+    BuildContext context,
+    WidgetRef ref,
+    Article article,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: ArticleTile(
+        article: article,
+        showSummary: false,
+        showThumbnail: true,
+        onTap: () => onArticleTap(article),
+        onLike: () {},
+        onMore: (ArticleAction action) =>
+            handleArticleAction(context, ref, article, action),
       ),
     );
   }
