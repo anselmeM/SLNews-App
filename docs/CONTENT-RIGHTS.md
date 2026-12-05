@@ -1,6 +1,7 @@
 # Content rights: decision memo
 
-Status: **decision required** · Prepared 2026-11-19 · Owner: product/legal
+Status: **Option A adopted 2026-11-23** (excerpt + link-out, implemented in code);
+legal review, permission register and robots policy remain · Owner: product/legal
 Related: [PLAY-STORE-LAUNCH.md](PLAY-STORE-LAUNCH.md) B4, [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md)
 
 ## 1. What we actually publish (audit)

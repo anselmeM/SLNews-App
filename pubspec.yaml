@@ -33,8 +33,8 @@ dependencies:
 
   # Feed parsing at the boundary: RSS/Atom via xml, article bodies via html.
   #
-  # `xml` is pinned below 7.0.1 because clerk_flutter -> flutter_svg ->
-  # vector_graphics_compiler caps it there. The RSS/Atom parser only uses the
+  # `xml` is held at 7.0.1: clerk_flutter -> flutter_svg ->
+  # vector_graphics_compiler caps it below 7.1.0. The RSS/Atom parser only uses the
   # stable document/element API, and test/data/rss_parser_test.dart guards the
   # behaviour after any change here.
   xml: ^7.0.1

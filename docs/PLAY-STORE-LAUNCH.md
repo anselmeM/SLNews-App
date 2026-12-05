@@ -2,22 +2,16 @@
 
 **Execution checklist:** [archived launch checklist](archive/LAUNCH-CHECKLIST.md) — the ordered, owner-tagged gates to work through before upload and production.
 
-Assessment date: 18 October 2026 · repo `SLNews-App` at `7918fe1` · app version
-`1.0.0+1` · package `com.slnews.mobile`.
+**Original assessment:** 18 October 2026 (`7918fe1`, `1.0.0+1`). **Status refreshed
+2026-12-05:** `master` at `945f7d1`, version `1.0.0+79`, 927 tests, 82.85 % lines.
+For the actionable list and the owner/engineering split see
+[LAUNCH-REMAINING.md](LAUNCH-REMAINING.md); the readiness percentages below are
+current estimates and the blocker statuses reflect the shipped code.
 
-> **Status update — 2026-11-15.** This is the 18 October baseline, kept for the
-> reasoning. Since then: Sentry crash reporting shipped, FCM push shipped (permission
-> flow, device registration, topic segments, tap-to-article routing), in-app privacy /
-> terms / account-deletion screens shipped, account-scoped sync shipped, and a signed
-> code-61 AAB was built and verified. The readiness percentages below are the October
-> figures, not current ones. For anything actionable use
-> [archived code-61 release checklist](archive/PLAY-RELEASE-CHECKLIST-1.0.0+61.md).
-
-**Short answer: the app is code-launchable, but it is not submission-ready.** About
-5–7 working days of engineering (most of which I can do) plus owner decisions on
-licensing, privacy policy and accounts. Realistic first-submission date: **2–4 weeks**,
-depending on whether your Play account is personal (adds a mandatory 14-day closed
-test) or organisation.
+**Short answer: the app is code-complete; submission is blocked by Play Console
+work and the content-rights sign-off, not by features.** Realistic first-submission
+window: **3–6 weeks**, dominated by account verification, the 14-day closed test
+(personal accounts) and the licensing decision.
 
 **Shipping scope:** this checklist is for Android `1.0.0` only. Keep the iOS
 source project out of the release claim until a macOS CI build, App Store signing,
@@ -25,17 +19,17 @@ APNs setup and a real-device iOS pass have completed.
 
 | Area | Ready | Why |
 | --- | --- | --- |
-| Core product (reading, offline, search, sections, reel, stocks, sports) | **~90 %** | see `docs/FEATURE-GAPS.md` for the remaining reference gaps |
-| Android release config | **~90 %** | package id, target SDK 36, 16 KB pages, signing, adaptive icon, splash, AAB build and version bump all in place |
-| Play policy & compliance | **~60 %** | legal pages + deletion endpoint implemented in backend PR #108; app deletion flow and deploy remain |
-| Store listing & assets | **~75 %** | icon, feature graphic, 7 reference-style screenshots, 1350x800 promo and all listing copy drafted; final device captures and owner approval outstanding |
-| Monitoring & QA | **~35 %** | no crash reporting or analytics; no on-device matrix run |
+| Core product (reading, offline, search, sections, reel, stocks, sports) | **~95 %** | v1 scope shipped; the remaining gaps are post-launch features (`docs/FEATURE-GAPS.md`) |
+| Android release config | **~95 %** | package id, target SDK 36, 16 KB pages, signing, adaptive icon, splash, AAB job and version bump in place; Play App Signing enrolment remains |
+| Play policy & compliance | **~70 %** | legal pages live, deletion endpoint and app flow implemented, declarations written (`store/play/DATA-SAFETY.md`); Console submission remains |
+| Store listing & assets | **~85 %** | icon, feature graphic, 7 screenshots and all copy drafted; real-device captures and owner approval outstanding |
+| Monitoring & QA | **~70 %** | Sentry live and `SENTRY_DSN` required on protected builds; device crash proof and on-device matrix still outstanding |
 
 ---
 
 ## 1. What is already store-ready (verified, not assumed)
 
-Checked against the built release APK and the Gradle config on `7918fe1`:
+Checked against the built release APK and the Gradle config on `945f7d1`:
 
 - **Package id** `com.slnews.mobile` — good, permanent, not `com.example`.
 - **Target SDK 36** (Android 16) and compileSdk 36 — meets Play's current API-level rule
@@ -69,7 +63,7 @@ bundle (`res/mipmap-anydpi-v26/ic_launcher.xml`, foreground/monochrome layers,
 The mark is "**SL.**" — Inter ExtraBold letters with the brand blue dot. Confirm it, or
 change the brand constants at the top of the generator and rerun.
 
-### B2. Privacy policy + terms — **live** (in-app links remain)
+### B2. Privacy policy + terms — **done**
 The legal pages are **app-first and live** (`anselmeM/SLNews-Web` PR #108, merged
 `a6b1734`): `/privacy` describes the Flutter apps first and scopes AdSense/Meta
 Pixel/web-push to "the website (web only)"; `/terms` covers accounts, aggregation/IP
@@ -79,16 +73,18 @@ Live URLs (site is `sl-news.vercel.app`; `slnews.sl` is the intended custom doma
 does not resolve yet):
 `https://sl-news.vercel.app/privacy`, `/terms`, `/delete-account`.
 
-Remaining: merge + deploy PR #108; legal review of the text; fill the legal entity name;
-add Privacy/Terms/Delete rows in the app's Settings; switch URLs to `slnews.sl` once DNS
+Done: live pages, in-app Privacy/Terms/Delete rows and the public delete URL. Remaining:
+legal review of the text, fill the legal entity name, switch URLs to `slnews.sl` once DNS
 is live.
 
-### B3. Account deletion — **backend live**, app flow next, M
+### B3. Account deletion — **done**
 `DELETE /api/mobile/v1/account` and `/delete-account` are live (rows first, then the
 Clerk identity; 401/429/502/503 contract; six route tests; unauthenticated DELETE
-verified as `401 {"error":"Unauthorized"}` in production). Remaining: the app-side flow
-— Settings → SLNews account → Delete account, with a destructive confirmation, local
-state clearing and sign-out — plus the in-app Privacy/Terms rows.
+verified as `401 {"error":"Unauthorized"}` in production). The app flow is implemented:
+Settings → SLNews account → Delete account, destructive confirmation, local state
+clearing, sign-out and surfaced failures (`AccountDeletionService`,
+`test/features/auth/account_page_test.dart`). Remaining: the device walk on the internal
+track.
 
 ### B4. Content rights for aggregated reporting — **biggest non-technical blocker**, owner
 The feed mixes RSS/scraped headlines, images, bylines and publisher **wordmarks** from
@@ -100,20 +96,21 @@ terms, a licence-based source (e.g. a wire service), or a switch to owned/CC con
 launch. Publisher logos in `PublisherMark` need the same permission. This decision gates
 the listing claims and possibly the app itself.
 
-Audit and options are now written up in [CONTENT-RIGHTS.md](CONTENT-RIGHTS.md). The
-finding that matters: three publishers have their **full article bodies** extracted and
-shown, not just headlines, and article images are hotlinked; robots.txt is not checked.
-The memo recommends **link-out by default, full text only for publishers who sign**
-(option C), with the outreach template in [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md) and
-the public page copy in [CONTENT-POLICY-DRAFT.md](CONTENT-POLICY-DRAFT.md). Engineering
-follow-up after the choice: per-source `contentMode`, a permission register, robots
-compliance and a removal/suppression path. **Owner decision required before launch.**
+**Option A adopted (2026-11-23):** excerpt + link-out for every external outlet, no
+publisher bodies or images, enforced by `FeedSourceConfig.allowsFullText` /
+`allowsRemoteImages` and `test/data/outlet_rights_test.dart`. The memo, outreach
+template and public policy draft are written ([CONTENT-RIGHTS.md](CONTENT-RIGHTS.md),
+[CONTENT-OUTREACH.md](CONTENT-OUTREACH.md), [CONTENT-POLICY-DRAFT.md](CONTENT-POLICY-DRAFT.md)).
+Remaining: legal review of the excerpt length and policy wording, a recorded per-outlet
+permission register, robots.txt/User-Agent compliance in the scraper, and store copy
+that does not imply full in-app articles.
 
-### B5. Crash reporting + release monitoring — M (needs a vendor account)
-Zero crash or error telemetry today. For a launch, at minimum: crash/ANR reporting
-(Sentry, Firebase Crashlytics or equivalent), a release-health dashboard, and either
-analytics or an explicit decision to ship without it. The Play pre-launch report also
-needs the app to survive its automated crawl, which is easier to fix with telemetry.
+### B5. Crash reporting + release monitoring — **wired**, device proof pending
+Sentry is live (`docs/OBSERVABILITY.md`): Dart and native crashes with stack traces,
+release `slnews-mobile@<version>`, `production` environment, traces sampled at 5 %.
+Protected builds require `SENTRY_DSN` and refuse to publish without it, and the R8
+mapping is retained privately. Remaining: the forced-crash proof on a device, the
+release-health dashboard, and the analytics decision.
 
 ### B6. Play Console account, verification and testing track — owner, calendar time
 - Developer account (**US$25 one-off**), identity verification (ID + address; an
@@ -124,18 +121,17 @@ needs the app to survive its automated crawl, which is easier to fix with teleme
 - Play App Signing enrolment (upload key = the current keystore; Google holds the app
   signing key).
 
-### B7. Release engineering — **mostly done**
-- `scripts/build_aab.ps1` runs format/analyze/tests, refuses to build without
-  `android/key.properties`, produces the `.aab`, reports size + SHA-256 and verifies the
-  signature with `jarsigner`. First bundle already built:
-  `build/dist/SLNews-1.0.0-1.aab` — 62.4 MB, signature verified, **16 KB aligned**.
-- `.github/workflows/build-apk.yml` (`bundle` job) builds and uploads the bundle after the APK gate on a master/main push.
+### B7. Release engineering — **done, Play enrolment pending**
+- `scripts/build_aab.ps1` runs format/analyze/tests, refuses to build without a
+  keystore, produces the `.aab`, reports size + SHA-256 and verifies the signature.
+- `.github/workflows/build-apk.yml` signs only on protected-branch pushes (the keystore
+  is decoded in that job), requires `SENTRY_DSN`, and uploads the APK/AAB artifacts.
 - `scripts/bump_version.ps1` edits the single `version:` line and refuses to reuse or
-  lower a `versionCode`.
-- Remaining: enrol in **Play App Signing** with the upload key on first upload, and run
-  the bump script before each store upload (current code 1; first internal upload can
-  use it, the next must be +2).
-- Optional: `--obfuscate --split-debug-info` + mapping upload for better crash reports.
+  lower a `versionCode`. Current line: `1.0.0+79`.
+- Remaining: enrol in **Play App Signing** with the upload key, add the Play SHA-1 to
+  the API key, and run the bump script before each upload.
+- R8 shrinking is on; the mapping is retained privately (Play Console or Sentry), never
+  as a public artifact (#94).
 
 ### B8. Store declarations — **answer sheet drafted**, owner pastes into Play Console
 - **Data safety**: email (account), user IDs, likes/bookmarks/following, diagnostics if
@@ -223,9 +219,9 @@ submission blocker; a launch-quality item.
   built for that market but has only been exercised on the desktop test harness and
   goldens.
 - **Cold start and jank**: measure first frame and feed scroll on said device.
-- **AAB size**: 65 MB APK is three ABIs in one file; an AAB will download roughly
-  25–30 MB per device. Still large for metered data — consider trimming assets and
-  checking image cache sizes.
+- **APK size**: the fat APK is 79.5 MB (three ABIs); per-ABI splits are 25–29 MB and an
+  AAB downloads roughly that per device. Still large for metered data — consider
+  trimming assets and checking image cache sizes.
 - **Accessibility**: TalkBack labels, 200 % text scale, contrast — partially covered.
 - **Empty/error states on a dead network**: For You has the offline banner now; verify
   every tab and the reader.
@@ -234,26 +230,17 @@ submission blocker; a launch-quality item.
 
 ## 4. Recommended sequence
 
-**Week 1 — engineering (me) + owner decisions**
-1. Icon set, adaptive icon, splash, Play icon (needs your mark).
-2. AAB build + CI job + version-bump procedure.
-3. Privacy/terms screens wired (needs the policy text/URLs).
-4. Account deletion: backend endpoint + in-app flow (needs backend deploy access).
-5. Screenshots and feature graphic rendered from goldens.
-6. Deep links: `assetlinks.json` once the domain is settled.
-7. Owner: open Play Console, start verification, decide content licensing, pick crash
-   vendor and get its DSN.
+The ordered checklist lives in [LAUNCH-REMAINING.md](LAUNCH-REMAINING.md) §2–§3. In
+short:
 
-**Week 2 — integration and internal testing**
-8. Crash reporting wired and verified with a forced error; release health on.
-9. Internal track upload; fix pre-launch report findings; low-end device pass.
-10. Data safety, content rating, ads and app-access declarations filled.
-
-**Week 3–4 — testing track to production**
-11. If personal account: 12-tester closed test for 14 days (calendar-bound, cannot be
-    compressed).
-12. Staged rollout 10 % → 50 % → 100 % with crash-free rate monitored.
-13. Soft launch in Sierra Leone first; expand after a stable week.
+1. **Owner:** Play Console verification → Play App Signing → send the signing SHA-1.
+2. **Engineering:** add the Play SHA-1 to the API key and verify FCM on a Play-signed
+   install.
+3. **Owner:** paste `store/play/DATA-SAFETY.md`, upload the signed AAB to internal
+   testing, run the pre-launch report.
+4. **Both:** real-device screenshots, low-end device pass, closed testing if required.
+5. **Both:** content-rights sign-off, then staged rollout with the gates in
+   [RELEASE-ROLLBACK.md](RELEASE-ROLLBACK.md) §4.
 
 ## 5. Definition of done (launch gate)
 
@@ -264,7 +251,8 @@ submission blocker; a launch-quality item.
 - [x] Adaptive + legacy icons, branded splash, Play 512 icon and 1024×500 feature graphic
 - [x] AAB script and CI job in place, first bundle built and signature-verified; R8
       shrinking on and the mapping retained privately (never as a public artifact).
-      Still to do per release: bump versionCode, enrol in Play App Signing, upload.
+      Before the first upload: enrol in Play App Signing and add the Play SHA-1 to the API
+key. Per release: bump versionCode, build the signed AAB, upload.
 - [x] Privacy/terms live at sl-news.vercel.app with in-app Settings links
 - [x] In-app account deletion implemented and tested (destructive confirm, local
       clearing, sign-out, surfaced failures); public delete URL live

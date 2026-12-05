@@ -6,9 +6,9 @@ the capabilities a news app is expected to have regardless of that reference.
 - **Reference**: `Screen_Recording_20261016_235625_Samsung News.mp4` (68 s), sampled
   frame by frame; timestamps below are approximate (±1 s).
 - **Code base at first write**: `SLNews-App` at `da9ccc2` (454 tests, 8 golden renders).
-- **Status refresh (2026-12-03)**: re-audited against `master` (code 79). Current
-  gates are 925 functional tests (including the push and security suites) plus 9
-  golden renders, analyzer clean, 82.73 % line coverage, and
+- **Status refresh (2026-12-05)**: re-audited against `master` (code 79). Current
+  gates are 927 functional tests (including the push and security suites) plus 9
+  golden renders, analyzer clean, 82.85 % line coverage, and
   `scripts/check_app_coverage.py` enforcing a 75.5 % floor, per-file floors on the
   critical modules plus an 800-line file budget.
   Sections marked **shipped** below were re-verified in the source, not inferred
@@ -311,8 +311,8 @@ tier, no consent management.
   no PII, sampled traces). Still missing: product analytics, remote config/feature
   flags, and an explicit offline/connectivity state.
 - No force-update gate and no staged rollout path.
-- Testing is widget/unit + goldens (640 functional + 9 golden renders) with a
-  76 % total-line-coverage gate, per-file floors on the critical modules and an
+- Testing is widget/unit + goldens (927 functional + 9 golden renders) with a
+  75.5 % total-line-coverage gate, per-file floors on the critical modules and an
   800-line file budget. There is still **no on-device integration or CI
   end-to-end test**, which is how push, deep links and offline would normally be
   verified.
@@ -349,7 +349,7 @@ are needed to *operate* the app; the app side only needs to consume those overri
 
 ## Part D — Deferred post-launch backlog (explicitly **not** launch blockers)
 
-Verified against `master` (`cc1328b`) on 2026-11-15. None of these blocks the code-61
+Verified against `master` (`cc1328b`) on 2026-11-15. None of these blocks the current
 release. Each row states what already exists, what the real dependency is, an effort
 band, and how "done" would be recognised. Effort bands are engineering-day estimates,
 not commitments.
@@ -402,8 +402,9 @@ formats, then widget, then localisation (largest and needs product decisions).
 These were re-read in source rather than trusted from the earlier document: A4 (no
 priming card; deferred OS prompt via `PushService.requestIfNeeded`), B2 (push v1),
 B3 (reading progress), B5 (`slnews://` only, no HTTPS App Link filter), B6 (account
-page), B7 (legal rows), B10 (Sentry). Counts in this document now match the code at
-`cc1328b`: 640 functional tests (including the push suite), 9 golden renders.
+page), B7 (legal rows), B10 (Sentry). Counts at the time of that refresh (`cc1328b`)
+were 640 functional tests (including the push suite) and 9 golden renders; the current
+figures are in the status refresh at the top of this document.
 
 ## Appendix 2 — Already matching the reference
 
