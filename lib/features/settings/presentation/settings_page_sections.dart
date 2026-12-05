@@ -230,7 +230,7 @@ extension _SettingsSections on SettingsPage {
                     _showSnack(
                       context,
                       eventId == null
-                          ? 'Sentry is not configured.'
+                          ? 'Sentry is not configured or dropped the event.'
                           : 'Sentry event: $eventId',
                     );
                   }
@@ -247,7 +247,7 @@ extension _SettingsSections on SettingsPage {
                     _showSnack(
                       context,
                       eventId == null
-                          ? 'Sentry is not configured.'
+                          ? 'Sentry is not configured or dropped the event.'
                           : 'Sentry exception: $eventId',
                     );
                   }
