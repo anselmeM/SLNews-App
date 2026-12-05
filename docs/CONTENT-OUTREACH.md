@@ -5,6 +5,10 @@ is not a contract — it is a reply. A short written "yes, link to us and use ou
 headline and first paragraph" is enough to move a source from `link` to
 `excerpt`; full text needs a signed note.
 
+Attach [store/play/legal/CONTENT-PERMISSION-AGREEMENT.docx](../store/play/legal/CONTENT-PERMISSION-AGREEMENT.docx)
+(or the PDF beside it) when a publisher prefers a document; it covers headlines,
+excerpts, one credited image, two paragraphs or full text, with 48-hour removal.
+
 ## Who to contact
 
 | Publisher | Best route | Notes |

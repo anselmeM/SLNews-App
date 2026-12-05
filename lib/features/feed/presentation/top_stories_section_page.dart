@@ -174,13 +174,11 @@ class _SectionHero extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        if (imageUrl.trim().isNotEmpty)
-          SlNetworkImage(
-            url: imageUrl,
-            placeholderLabel: article?.publisher.mark,
-          )
-        else
-          ColoredBox(color: context.colors.surfaceMuted),
+        SlNetworkImage(
+          url: imageUrl,
+          placeholderLabel: article?.publisher.mark,
+          categoryId: article?.categoryId,
+        ),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

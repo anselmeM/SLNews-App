@@ -91,6 +91,7 @@ class TrendingNow extends StatelessWidget {
                         child: SlNetworkImage(
                           url: ranked[index].imageUrl ?? '',
                           placeholderLabel: ranked[index].publisher.mark,
+                          categoryId: ranked[index].categoryId,
                         ),
                       ),
                     ),

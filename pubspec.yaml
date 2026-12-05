@@ -84,6 +84,7 @@ flutter:
 
   assets:
     - assets/seed/
+    - assets/seed/images/categories/
 
   fonts:
     - family: SLNewsSans

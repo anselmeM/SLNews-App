@@ -117,6 +117,7 @@ class ArticleTile extends StatelessWidget {
                     borderRadius: AppRadius.imageRadius,
                     placeholderLabel: article.publisher.mark,
                     seed: article.id,
+                    categoryId: article.categoryId,
                     fallbackIcon: articleCategoryIcon(article.categoryId),
                   ),
                 ],
