@@ -7,7 +7,7 @@ import '../../domain/analytics/aggregate_feed_metrics.dart';
 import '../local/preferences_store.dart';
 
 /// Phase 3B-A never uploads. The outbox is dormant until the gates in
-/// `docs/EXPERIMENTS.md` are met and a signed endpoint exists.
+/// `docs/FEED-BEHAVIOR.md` are met and a signed endpoint exists.
 const bool aggregateUploadEnabled = false;
 
 const String aggregateUploadOutboxKey = 'experiments.aggregateOutbox.v1';

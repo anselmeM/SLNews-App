@@ -5,7 +5,7 @@
 website at https://sl-news.vercel.app.
 
 > Draft for owner review. Placeholders in `{{ }}` are listed in
-> [README.md](README.md#placeholders-to-fill).
+> [README.md](../README.md#publishing-the-legal-pages).
 
 ## 1. Agreement
 

@@ -75,7 +75,7 @@ class RemoteRankingExperimentConfig {
 }
 
 /// Phase 3A seed experiment: disabled until the guardrail thresholds in
-/// `docs/EXPERIMENTS.md` are met.
+/// `docs/FEED-BEHAVIOR.md` are met.
 const RankingExperimentConfig forYouRankingExperiment = RankingExperimentConfig(
   key: 'for_you_ranker_v1',
   enabled: false,

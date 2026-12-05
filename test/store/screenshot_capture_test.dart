@@ -30,7 +30,7 @@ import 'package:slnews_mobile/core/widgets/sl_network_image.dart';
 /// `test/store/images/` through [SlNetworkImage.debugImageProvider]. They are
 /// illustrative fixtures, not the publisher photography a real device shows;
 /// for final listing art drop real captures with the same names into
-/// `store/play/captures/` and rerun the generator. `docs/STORE-SCREENSHOTS.md`
+/// `store/play/captures/` and rerun the generator. `docs/RELEASE-ROLLBACK.md`
 /// has the device procedure.
 void main() {
   final bool enabled = Platform.environment['SLNEWS_STORE_CAPTURES'] == '1';

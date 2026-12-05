@@ -1,35 +1,27 @@
 # Documentation
 
+## Engineering
+
 - [Architecture](ARCHITECTURE.md)
 - [Contracts](CONTRACT.md)
 - [Design system](DESIGN_SYSTEM.md)
-- [Auth scope](AUTH-SCOPE.md)
-- [Sync API](SYNC-API.md)
-- [Breaking news](BREAKING-NEWS.md)
-- [Implicit state machines](IMPLICIT-STATE-MACHINES.md)
-- [Personalization](PERSONALIZATION.md)
-- [Experiments](EXPERIMENTS.md)
-- [Observability](OBSERVABILITY.md)
 - [Integrations](INTEGRATIONS.md)
+- [Engineering operations](ENGINEERING-OPS.md)
+- [Secret hygiene](SECRET-HYGIENE.md)
+- [Release and rollback](RELEASE-ROLLBACK.md)
+- [Technical debt audit](TECH-DEBT-AUDIT-2026-11-27.md)
+
+## Product and content
+
 - [Feature gaps](FEATURE-GAPS.md)
 - [Roadmap](ROADMAP.md)
-- [Technical debt audit](TECH-DEBT-AUDIT-2026-11-27.md)
-- [Secret hygiene](SECRET-HYGIENE.md)
-- [Dependency automation](DEPENDENCY-AUTOMATION.md)
-- [Release and rollback](RELEASE-ROLLBACK.md)
-- [Launch remaining](LAUNCH-REMAINING.md)
-- [Play Store launch](PLAY-STORE-LAUNCH.md)
-- [App links](APP-LINKS.md)
-- [Content rights](CONTENT-RIGHTS.md)
-- [Content policy](CONTENT-POLICY-DRAFT.md)
+- [Feed behaviour](FEED-BEHAVIOR.md)
+- [Content rights and policy](CONTENT.md)
 - [Content outreach](CONTENT-OUTREACH.md)
-- [Store screenshots](STORE-SCREENSHOTS.md)
+
+## Launch
+
+- [Launch remaining](LAUNCH-REMAINING.md)
 - [Testers](TESTERS.md)
-- [Branch hygiene](BRANCH-HYGIENE.md)
-- [Samsung News design reference](SAMSUNG-NEWS-DESIGN-REFERENCE.md)
-- [Platform improvements](PLATFORM-IMPROVEMENTS.md)
-- [Sponsorship improvements](SPONSORSHIP-IMPROVEMENTS.md)
-- [Audit fixes](AUDIT-FIXES.md)
-- [Production audit 2026-11-20](PRODUCTION-AUDIT-2026-11-20.md)
-- [Security audit 2026-11-14](SECURITY-AUDIT-2026-11-14.md)
-- [Technical debt audit 2026-11-13](TECH-DEBT-AUDIT-2026-11-13.md)
+- [Store assets](../store/play/README.md)
+- [Play declarations](../store/play/DATA-SAFETY.md)

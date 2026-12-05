@@ -36,7 +36,7 @@ branch, conventional commits and a PR. Local gates before pushing are
 
 **Goal:** freeze the interface before either side implements it.
 
-- **T1.1** `docs/SYNC-API.md` in `SLNews-App`: endpoints, payloads, idempotency,
+- **T1.1** `docs/CONTRACT.md` in `SLNews-App`: endpoints, payloads, idempotency,
   conflict rule (last-write-wins on `updatedAt`), delta cursor, error codes,
   versioning (`/api/mobile/v1`), and the item-id scheme (`slnews-api:123`,
   `rss:<hash>`, `web:<cuid>`).
@@ -109,7 +109,7 @@ content model gains a stable source key.
 
 **Mobile half is already done.** `MobileBookmark` serialises `sourceUrl`
 (`lib/core/domain/sync/sync_bookmark.dart`) and the wire contract documents it
-([SYNC-API.md](SYNC-API.md) §payloads), so the join key is already arriving at the
+([CONTRACT.md](CONTRACT.md) §payloads), so the join key is already arriving at the
 backend — nothing further is needed in this repo for T5.1.
 
 - **T5.1** *(PWA repo)* Additive `Article.sourceUrl @unique` (or `externalId`) +
@@ -132,7 +132,7 @@ Still open on this phase: iOS APNs capability, per-segment notification channels
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| T1.1–1.2 sync contract + merge rule | done | [SYNC-API.md](SYNC-API.md) |
+| T1.1–1.2 sync contract + merge rule | done | [CONTRACT.md](CONTRACT.md) |
 | T2.1 additive Prisma models | done | `SLNews/docs/mobile-sync-migration.sql` (idempotent, applied by the deployment) |
 | T2.2–2.4 sync routes (pull/push/auth/limits) | done | `SLNews` PR [#101](https://github.com/anselmeM/SLNews-Web/pull/101) |
 | T2.5 route + engine tests | done | 73 new PWA tests; full suite 609 green |

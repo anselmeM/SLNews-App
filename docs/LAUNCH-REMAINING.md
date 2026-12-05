@@ -1,7 +1,7 @@
 # Launch: what is actually left
 
 Status date: **2026-12-05**, version `1.0.0+79`, code 79.
-This supersedes the status lines in [PLAY-STORE-LAUNCH.md](PLAY-STORE-LAUNCH.md)
+This replaces the earlier launch assessment
 where they disagree; the older doc keeps the reasoning and the policy detail.
 
 The short version: **the app side is done**. What remains is Play Console work,
@@ -20,7 +20,7 @@ sign-off. None of it needs a feature.
 | Market data attribution | Visible Yahoo Finance link + “Not investment advice. Quotes may be delayed or indicative.” | `lib/features/markets/presentation/widgets/market_data_notice.dart` |
 | Store assets | Icon 512, feature graphic, 7 screenshots, listing copy | `store/play/`, `store/play/STORE-LISTING.md` |
 | Declarations | Full answer sheet: data safety, ads, content rating, audience, access, financial, news, permissions, export, Play signing | `store/play/DATA-SAFETY.md` |
-| Content rights | **Option A adopted 2026-11-23**: excerpt + link-out, no publisher images/logos, no full text | `docs/CONTENT-RIGHTS.md` §1a, `test/data/outlet_rights_test.dart` |
+| Content rights | **Option A adopted 2026-11-23**: excerpt + link-out, no publisher images/logos, no full text | `docs/CONTENT.md` §1a, `test/data/outlet_rights_test.dart` |
 | Security / CI | Secret scan, gitleaks, push protection, lockfile gate, trusted tooling approval, Actions event policy | `docs/SECRET-HYGIENE.md` |
 
 ## 2. Remaining — owner only (Play Console / legal)
@@ -38,7 +38,7 @@ verification and closed testing.
 | 6 | Run the **pre-launch report** | Quality → Pre-launch report | Zero crashes and no accessibility blockers on the crawl |
 | 7 | Capture **real-device screenshots**, replace the test captures | device → `store/play/captures/` → `python tools/generate_store_assets.py` | 7 PNGs, no offline banner, no debug UI, same names as `store/play/README.md` |
 | 8 | Closed test if the account type requires it | Testing → Closed testing | 12 testers for 14 consecutive days (personal accounts; organisation accounts may differ) |
-| 9 | Content-rights sign-off | product/legal | `docs/CONTENT-RIGHTS.md` §7 decision record completed: launch position, outreach owner, legal review of excerpt length, public policy copy |
+| 9 | Content-rights sign-off | product/legal | `docs/CONTENT.md` §7 decision record completed: launch position, outreach owner, legal review of excerpt length, public policy copy |
 | 10 | Staged rollout | Production → staged rollout | Follow the gates in `docs/RELEASE-ROLLBACK.md` §4 |
 
 ## 3. Remaining — engineering (after the owner unblocks)
@@ -75,7 +75,7 @@ testing, and keep the previous release’s mapping until the rollout completes.
 ### 3.4 Optional, still worth scheduling
 
 - Scraper robots.txt + descriptive User-Agent with a contact URL — a defect fix
-  independent of the rights decision (`docs/CONTENT-RIGHTS.md` §5.3).
+  independent of the rights decision (`docs/CONTENT.md` §5.3).
 - Permission register plumbing and per-source `contentMode` — only if the owner
   wants to upgrade specific outlets to full text before launch; not required for
   Option A.
@@ -101,5 +101,5 @@ and the rights sign-off, not by code.
 1. Enroll in Play App Signing and send the signing SHA-1 (§2.2–2.3).
 2. Paste `store/play/DATA-SAFETY.md` into App content and create the internal
    testing release (§2.4–2.5).
-3. Complete `docs/CONTENT-RIGHTS.md` §7 — even if the answer is “Option A, legal
+3. Complete `docs/CONTENT.md` §7 — even if the answer is “Option A, legal
    review done on this date”.

@@ -6,7 +6,7 @@ path and a web page that works without installing the app, because the app lets 
 create accounts.
 
 > Draft for owner review. Placeholders in `{{ }}` are listed in
-> [README.md](README.md#placeholders-to-fill).
+> [README.md](../README.md#publishing-the-legal-pages).
 
 ---
 

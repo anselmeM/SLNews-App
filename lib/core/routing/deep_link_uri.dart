@@ -3,7 +3,7 @@
 /// Must stay in step with three other places: the manifest placeholder
 /// `deepLinkHost` in `android/app/build.gradle.kts`, the `host` in the HTTPS
 /// intent filter, and the `sha256_cert_fingerprints` served from
-/// `/.well-known/assetlinks.json`. `docs/APP-LINKS.md` is the checklist.
+/// `/.well-known/assetlinks.json`. `docs/INTEGRATIONS.md` is the checklist.
 const Set<String> appLinkHosts = <String>{'slnews.sl'};
 
 /// Maps a platform-supplied URI onto an internal route.
