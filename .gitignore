@@ -100,3 +100,7 @@ android/app/.gs-*.tmp
 
 # Kotlin/Gradle session caches produced by the Android build.
 .kotlin/
+
+# Internal notes — local only, never commit
+/INTERNAL.md
+/.internal/
