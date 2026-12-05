@@ -333,10 +333,3 @@ jobs:
           name: slnews-appbundle
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-
-      - name: Upload R8 mapping
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: slnews-r8-mapping
-          path: build/app/outputs/mapping/release/mapping.txt
-          if-no-files-found: error

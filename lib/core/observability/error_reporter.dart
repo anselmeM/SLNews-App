@@ -35,7 +35,7 @@ Future<String?> sendTestEvent() async {
       scope.setTag('verification_kind', 'message');
     },
   );
-  return sentryId.toString();
+  return _idOrNull(sentryId);
 }
 
 /// Throws and captures a deliberate exception, the workflow Sentry's Flutter guide
@@ -53,6 +53,10 @@ Future<String?> sendTestException() async {
         scope.setTag('verification_kind', 'exception');
       },
     );
-    return sentryId.toString();
+    return _idOrNull(sentryId);
   }
 }
+
+/// Sentry returns an all-zero id when the SDK dropped the event; treat that as a
+/// failure rather than showing a bogus "sent" id.
+String? _idOrNull(SentryId id) => id == SentryId.empty() ? null : id.toString();
