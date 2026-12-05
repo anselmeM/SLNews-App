@@ -30,6 +30,25 @@ workflow runs on `pull_request_target`, which always executes the copy of
 tree is fetched into a separate worktree and only read as data - no script from
 the PR is executed.
 
+#### Actions event policy (required)
+
+Since 2026-12-02 GitHub blocks `pull_request_target` by default in public
+repositories unless an Actions event policy allows it. A blocked run completes
+as `startup_failure` with zero jobs and no check run, so the scan and the
+auto-merge bot disappear silently. This repository carries one repository policy
+(**Settings → Actions → Policies**, name *Allow pull_request_target for trusted
+PR workflows*):
+
+- enforcement: active
+- workflow paths: `.github/workflows/secret-scan.yml`,
+  `.github/workflows/dependabot-auto-merge.yml`
+- allowed events: `push`, `pull_request_target`, `workflow_dispatch`
+
+If either workflow is renamed or moved, update the policy in the same change -
+otherwise the pull-request scan stops running, while `push` scans on `master`
+keep working. The policy is a repository setting, not code, so it is not covered
+by review; verify it after any workflow rename.
+
 - The scan uses the base branch's `.gitleaks.toml`; a PR-supplied
   `.gitleaksignore` cannot suppress findings because gitleaks is pointed at an
   empty trusted ignore path.
