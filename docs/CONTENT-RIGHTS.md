@@ -131,8 +131,10 @@ Per-source disposition at launch:
 
 ## 7. Decision record
 
-- [ ] Option chosen: A / B / C / D
+- [x] Option chosen: **A — link-out only** (adopted 2026-11-23, implemented in code;
+      Option C remains the upgrade path once a publisher signs)
 - [ ] Outreach owner and weekly time commitment
-- [ ] Launch position for the three full-text publishers
+- [ ] Launch position for the three full-text publishers (currently link-out)
 - [ ] Date permission work starts / deadline for first signed publisher
 - [ ] Who signs off the public content-policy copy
+- [ ] Legal review of excerpt length and of the public policy wording
