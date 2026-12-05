@@ -1,7 +1,7 @@
 # Play Store listing copy
 
 Ready to paste into Play Console. Character limits are noted; the drafts stay inside
-them. Placeholders in `{{ }}` mirror [legal/README.md](legal/README.md#placeholders-to-fill).
+them. Placeholders in `{{ }}` mirror [README.md](README.md#placeholders-to-fill).
 
 ## App name (max 30)
 

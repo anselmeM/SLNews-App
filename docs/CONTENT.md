@@ -1,10 +1,14 @@
-# Content rights: decision memo
+# Content rights and policy
+
+Rights posture, decision record and the public content-policy copy.
+
+## Content rights: decision memo
 
 Status: **Option A adopted 2026-11-23** (excerpt + link-out, implemented in code);
 legal review, permission register and robots policy remain · Owner: product/legal
-Related: [PLAY-STORE-LAUNCH.md](PLAY-STORE-LAUNCH.md) B4, [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md)
+Related: [LAUNCH-REMAINING.md](LAUNCH-REMAINING.md), [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md)
 
-## 1. What we actually publish (audit)
+### 1. What we actually publish (audit)
 
 | Source class | Examples | What we store | Where it is shown |
 |---|---|---|---|
@@ -28,7 +32,7 @@ Three facts drive the risk:
 
 What we do **not** do: bypass paywalls, republish user-generated content, strip bylines, or rehost images on our own storage.
 
-## 1a. Adopted posture (2026-11-23)
+### 1a. Adopted posture (2026-11-23)
 
 The app now implements **Option A: excerpt + link-out** for every external
 outlet. Until a signed licence or written permission is recorded:
@@ -50,7 +54,7 @@ Still required before public launch: legal review of the excerpt length, a
 recorded permission/licence register per outlet, robots.txt/User-Agent policy in
 the scraper, and refreshed store copy that does not imply full in-app articles.
 
-## 2. Legal frame (not legal advice)
+### 2. Legal frame (not legal advice)
 
 - **Sierra Leone**: the Copyright Act 2011 protects original literary and artistic works. Fair dealing covers reporting current events and criticism/review, but it is a defence applied case-by-case — it is not a licence to reproduce whole articles or to build an archive.
 - **Attribution** matters independently: moral rights include the right to be identified, and our byline/source link is a mitigation, not a substitute for permission.
@@ -59,9 +63,9 @@ the scraper, and refreshed store copy that does not imply full in-app articles.
 
 This is why the launch gate treats content rights as an owner decision, not an engineering one: the acceptable posture is a business choice about relationships, traffic and risk appetite.
 
-## 3. Options
+### 3. Options
 
-### A. Link-out only (lowest risk, fastest)
+#### A. Link-out only (lowest risk, fastest)
 Headline + ≤ 2-sentence excerpt + byline + link to the publisher. No stored body, no publisher images (or only a neutral placeholder).
 
 - **Risk**: low. Closest to what search engines and social cards do; still not risk-free (headline/excerpt copying).
@@ -69,7 +73,7 @@ Headline + ≤ 2-sentence excerpt + byline + link to the publisher. No stored bo
 - **Product impact**: the reader loses in-app long-form reading — a significant UX change for a news app.
 - **When to choose**: if launch is inside 4 weeks and no permissions exist yet.
 
-### B. Permission-first, full text (highest value, slowest)
+#### B. Permission-first, full text (highest value, slowest)
 Signed permission from each publisher before their body is shown; keep full-text reading for partners.
 
 - **Risk**: low once signed; high until every live source is covered.
@@ -77,7 +81,7 @@ Signed permission from each publisher before their body is shown; keep full-text
 - **Product impact**: best reader experience; also opens revenue-share and content-supply conversations.
 - **When to choose**: if there is a relationship owner who can commit the outreach time.
 
-### C. Hybrid — link-out by default, full text for partners (recommended)
+#### C. Hybrid — link-out by default, full text for partners (recommended)
 Every source starts in link-out mode; a signed publisher is switched to `licensed` and gets full text + images. A per-source switch, not a rebuild.
 
 - **Risk**: low-to-medium, decreasing as partners sign.
@@ -85,14 +89,14 @@ Every source starts in link-out mode; a signed publisher is switched to `license
 - **Product impact**: launch-able immediately; improves source by source.
 - **When to choose**: this is the defensible default; it also gives outreach a concrete offer ("we already link to you; permission unlocks full text and imagery").
 
-### D. Own and public-domain content only
+#### D. Own and public-domain content only
 Drop aggregation; publish own reporting, government releases, and clearly licensed feeds.
 
 - **Risk**: lowest.
 - **Cost**: highest — it changes the product into a publisher, not an aggregator.
 - **When to choose**: only if the rights position cannot be resolved and launch must proceed.
 
-## 4. Recommendation
+### 4. Recommendation
 
 **Take C.** Ship link-out-first, start outreach now with the template in [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md), and treat `licensed` as an upgrade per publisher. This matches the product's actual differentiator (a fast, offline-first Sierra Leonean reader) without betting the launch on unsigned full-text reproduction.
 
@@ -110,7 +114,7 @@ Per-source disposition at launch:
 | ESPN / Yahoo Sports | link-out | headline/score data; check API terms |
 | YouTube video feeds | as-is | YouTube ToS covers embedding; thumbnail use |
 
-## 5. Engineering work after the decision
+### 5. Engineering work after the decision
 
 1. **`contentMode` per source** (`link` | `excerpt` | `full`), enforced at ingestion *and* at render, with `excerpt` truncation (≤ 280 chars, sentence boundary).
 2. **Licence register** — a table or config recording publisher, contact, signed date, scope (text/images/archive), revocation date. The switch reads it; no code deploy to change a source.
@@ -123,14 +127,14 @@ Per-source disposition at launch:
 5. **Removal workflow** — a public page and an inbox alias; unpublish within 48 h, record the request, and prevent re-ingestion by URL. The scraper needs a suppression list keyed by canonical URL and publisher id.
 6. **Attribution standard** — byline, outlet name, "Read the full story" link, and a visible content-policy link wherever excerpts appear.
 
-## 6. Open questions for counsel
+### 6. Open questions for counsel
 
 1. Does the Copyright Act 2011 fair-dealing provision cover headline + 2-sentence excerpt with attribution for a commercial app?
 2. Is hotlinking a publisher image an infringement or a terms-of-service issue in this jurisdiction?
 3. What notice and takedown wording should the public content-policy page carry?
 4. Do we need a separate position for UK/US publishers (BBC, Reuters, AP, ESPN) whose feeds we consume directly?
 
-## 7. Decision record
+### 7. Decision record
 
 - [x] Option chosen: **A — link-out only** (adopted 2026-11-23, implemented in code;
       Option C remains the upgrade path once a publisher signs)
@@ -139,3 +143,55 @@ Per-source disposition at launch:
 - [ ] Date permission work starts / deadline for first signed publisher
 - [ ] Who signs off the public content-policy copy
 - [ ] Legal review of excerpt length and of the public policy wording
+
+
+---
+
+## Content policy page — draft copy
+
+For the public web page (`/content-policy`) and a matching in-app link. Do not
+publish until the launch position in this document is
+chosen; the wording must match what the product actually does.
+
+### What SLNews publishes
+
+SLNews is a reader that helps you find news from Sierra Leonean and
+international publishers. For most stories we show a headline, a short excerpt
+and a link to the publisher's own article. Where a publisher has given us
+permission, we may show more of the story and its image inside the app.
+
+We always name the publisher, keep the byline where the feed provides it, and
+link to the original article.
+
+### What we do not do
+
+- We do not bypass paywalls, registration walls or other access controls.
+- We do not claim ownership of publisher content.
+- We do not alter the meaning of a headline or excerpt.
+- We do not rehost publisher images on our own storage.
+
+### Attribution and corrections
+
+If a byline, source or link is wrong, tell us and we will correct it. If you are
+a publisher and want a different credit format, we will use it.
+
+### Removal requests
+
+If you are a publisher or rights holder and want a story, image or excerpt
+removed:
+
+Email **content@[domain]** with the URL in SLNews, the original URL, and the
+action you want. We aim to acknowledge within **2 working days** and to remove
+or restrict the content within **48 hours**. We keep a suppression record so the
+same URL is not re-ingested.
+
+### Copyright complaints
+
+If you believe content in SLNews infringes your copyright, send the work, the
+URL in SLNews, your contact details, and a statement that you are authorised to
+act for the rights holder. We will review and respond, and repeat infringers'
+sources will be removed from ingestion.
+
+### Questions
+
+**content@[domain]** · [postal address] · Last updated: [date]

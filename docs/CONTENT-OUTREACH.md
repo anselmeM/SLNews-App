@@ -1,6 +1,6 @@
 # Content permission outreach kit
 
-Companion to [CONTENT-RIGHTS.md](CONTENT-RIGHTS.md). The goal of the first email
+Companion to [CONTENT.md](CONTENT.md). The goal of the first email
 is not a contract — it is a reply. A short written "yes, link to us and use our
 headline and first paragraph" is enough to move a source from `link` to
 `excerpt`; full text needs a signed note.

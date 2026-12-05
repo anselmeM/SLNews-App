@@ -1,4 +1,4 @@
-/// Merge rule used by merge-on-first-sign-in (see `docs/SYNC-API.md`).
+/// Merge rule used by merge-on-first-sign-in (see `docs/CONTRACT.md`).
 ///
 /// The local device and the server each hold a copy of the reader's state. A
 /// sign-in must union them without losing either side's newest edit, so the rule

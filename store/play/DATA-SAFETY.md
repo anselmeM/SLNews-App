@@ -13,7 +13,7 @@ remains enabled, the app refreshes the approximate location when it starts or
 resumes.
 
 > Draft for owner review. Placeholders in `{{ }}` are listed in
-> [legal/README.md](legal/README.md#placeholders-to-fill).
+> [README.md](README.md#placeholders-to-fill).
 
 ## 1. App content → Data safety
 

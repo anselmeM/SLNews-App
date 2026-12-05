@@ -7,7 +7,7 @@ stated, the SLNews website at https://sl-news.vercel.app.
 > Draft for owner review. Filled-in facts come from the shipped code: Clerk for
 > sign-in, the SLNews API/backend (Vercel + Neon) for sync, and no analytics, ad or
 > crash-reporting SDK in the app. Placeholders in `{{ }}` are listed in
-> [README.md](README.md#placeholders-to-fill).
+> [README.md](../README.md#publishing-the-legal-pages).
 
 ## 1. Who we are
 

@@ -10,7 +10,7 @@ part 'sync_result.dart';
 
 /// The three reader-owned collections the mobile sync API carries.
 ///
-/// The wire names are frozen by `docs/SYNC-API.md`; every request/response key
+/// The wire names are frozen by `docs/CONTRACT.md`; every request/response key
 /// and every `rejected[].collection` value comes from here so a rename cannot
 /// drift between the source and the contract.
 abstract final class SyncCollections {
