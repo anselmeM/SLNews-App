@@ -25,8 +25,8 @@ Treat its release as the last step, after the services are verified.
    - `https://sl-news.vercel.app/api/health`
    - `https://slnewsapiscapper.onrender.com/api/health`
 4. Crash reporting verified (section 3).
-5. Download and retain the AAB's `slnews-r8-mapping` artifact; record its run URL
-   with the release ticket before uploading the bundle.
+5. Upload the AAB's R8 `mapping.txt` to Sentry or retain it in Play Console's
+   private release tooling. Never publish it as a GitHub Actions artifact.
 6. Install the release APK on a physical device and walk: For You → article →
    save → follow a topic → Sports → Markets. Check the account row and alerts.
 7. Store listing, data-safety and content-rating answers still match behaviour.
@@ -62,7 +62,8 @@ project's inbound filters are not dropping the release.
 3. Promote to **closed testing**; keep the tester list current.
 4. Promote to production with a **staged rollout** (10 % → 50 % → 100 %), holding
    each step for at least a day and watching Sentry crash-free sessions.
-5. Keep the previous AAB and its mapping file until the rollout completes.
+5. Keep the previous AAB and ensure its mapping file remains available in
+   Sentry or Play Console until the rollout completes.
 
 ## 5. Rollback
 
