@@ -290,6 +290,7 @@ class _HeroStory extends StatelessWidget {
                   fit: BoxFit.cover,
                   placeholderLabel: article.publisher.mark,
                   seed: article.id,
+                  categoryId: article.categoryId,
                 ),
                 const DecoratedBox(
                   decoration: BoxDecoration(

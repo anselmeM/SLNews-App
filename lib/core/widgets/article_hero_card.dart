@@ -62,6 +62,7 @@ class ArticleHeroCard extends StatelessWidget {
                     url: article.imageUrl,
                     placeholderLabel: article.publisher.mark,
                     seed: article.id,
+                    categoryId: article.categoryId,
                     fallbackIcon: articleCategoryIcon(article.categoryId),
                   ),
                   const DecoratedBox(
