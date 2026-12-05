@@ -260,7 +260,7 @@ submission blocker; a launch-quality item.
 - [x] Adaptive + legacy icons, branded splash, Play 512 icon and 1024×500 feature graphic
 - [~] AAB script and CI job in place, first bundle built and signature-verified; still
       to do: bump versionCode before each store upload, enrol in Play App Signing,
-      and retain the uploaded AAB's R8 mapping artifact
+      and retain the uploaded AAB's R8 mapping privately in Sentry or Play Console
 - [~] Privacy/terms/delete-account are live at sl-news.vercel.app; legal review, in-app
       Settings links and the in-app deletion flow remain
 - [ ] In-app account deletion works end to end; public deletion-request URL live
