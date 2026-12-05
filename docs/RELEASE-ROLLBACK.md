@@ -61,9 +61,20 @@ project's inbound filters are not dropping the release.
 2. Complete the pre-launch report; a crash there blocks promotion.
 3. Promote to **closed testing**; keep the tester list current.
 4. Promote to production with a **staged rollout** (10 % → 50 % → 100 %), holding
-   each step for at least a day and watching Sentry crash-free sessions.
-5. Keep the previous AAB and ensure its mapping file remains available in
-   Sentry or Play Console until the rollout completes.
+   each step for at least a day and promoting only while every gate below holds.
+
+| Gate | Threshold per step | If missed |
+|---|---|---|
+| Sentry crash-free sessions | ≥ 99.5 % | Halt the rollout, fix, restart at 10 % |
+| Sentry crash-free users (24 h) | ≥ 99.0 % | Halt |
+| ANR rate (Play vitals) | < 0.5 % of sessions | Halt |
+| Pre-launch report crashes | 0 | Do not promote |
+| FCM delivery on a Play-signed install | Push received and routed | Do not promote — check the API-key SHA-1 restriction |
+| API error rate (`/v1/news`) | < 2 % | Pause and check the backend |
+| Open P0/P1 bugs | 0 | Do not promote |
+
+5. Keep the previous AAB and its `mapping.txt` available in Play Console or
+   Sentry until the rollout reaches 100 %.
 
 ## 5. Rollback
 

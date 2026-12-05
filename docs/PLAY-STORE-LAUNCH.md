@@ -257,23 +257,30 @@ submission blocker; a launch-quality item.
 
 ## 5. Definition of done (launch gate)
 
+> Current status and the remaining actions are consolidated in
+> [LAUNCH-REMAINING.md](LAUNCH-REMAINING.md). The boxes below are updated to
+> match the code on 2026-12-05.
+
 - [x] Adaptive + legacy icons, branded splash, Play 512 icon and 1024×500 feature graphic
-- [~] AAB script and CI job in place, first bundle built and signature-verified; still
-      to do: bump versionCode before each store upload, enrol in Play App Signing,
-      and retain the uploaded AAB's R8 mapping privately in Sentry or Play Console
-- [~] Privacy/terms/delete-account are live at sl-news.vercel.app; legal review, in-app
-      Settings links and the in-app deletion flow remain
-- [ ] In-app account deletion works end to end; public deletion-request URL live
-- [ ] Content licensing/partnership decision documented; publisher logos cleared
-- [ ] Crash reporting live; a forced crash appears in the dashboard; release health on
-- [~] Data-safety / content-rating / ads / target-audience / app-access / export answers
+- [x] AAB script and CI job in place, first bundle built and signature-verified; R8
+      shrinking on and the mapping retained privately (never as a public artifact).
+      Still to do per release: bump versionCode, enrol in Play App Signing, upload.
+- [x] Privacy/terms live at sl-news.vercel.app with in-app Settings links
+- [x] In-app account deletion implemented and tested (destructive confirm, local
+      clearing, sign-out, surfaced failures); public delete URL live
+- [~] Content licensing: **Option A adopted** (excerpt + link-out, no publisher
+      images/logos) and enforced in code; remaining: legal review of excerpt length,
+      permission register, robots.txt policy, and the decision-record sign-off
+- [~] Crash reporting wired (Sentry DSN required on protected builds); the forced-crash
+      proof and release-health dashboard still need a device run
+- [x] Data-safety / content-rating / ads / target-audience / app-access / export answers
       prepared in `store/play/DATA-SAFETY.md`; owner pastes them into Play Console
-- [~] Seven generated screenshots exist; replace with real-device captures, and write
-      title/short/full description, category, contact email
-- [ ] Financial-data disclaimer and Yahoo attribution link visible
+- [~] Seven generated screenshots exist; replace with real-device captures and paste
+      the drafted listing copy
+- [x] Financial-data disclaimer and Yahoo attribution link visible in the Stocks board
 - [ ] Internal track: zero crashes in the pre-launch report; low-end device pass documented
 - [ ] Closed test (if required) completed with the required tester count and days
-- [ ] Staged rollout plan and rollback procedure written
+- [x] Staged rollout plan and rollback procedure written (see RELEASE-ROLLBACK.md §4)
 
 ## 6. Risks
 

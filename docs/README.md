@@ -33,6 +33,7 @@ Start here, then follow the topic that matches the change.
 
 ## Launch and operations
 
+- [Launch remaining](LAUNCH-REMAINING.md) — verified status and the exact remaining owner/engineering actions.
 - [Play Store launch](PLAY-STORE-LAUNCH.md) — store operations checklist.
 - [App links](APP-LINKS.md) — deep-link and domain setup.
 - [Content rights](CONTENT-RIGHTS.md) — licensing decisions.
