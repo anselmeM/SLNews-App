@@ -6,7 +6,8 @@ provider lifecycles instead of an explicit `enum`/sealed state type.
 
 Scope:
 
-- `SLNews-App` — Flutter app (`com.slnews.mobile`, code 50)
+- `SLNews-App` — Flutter app (`com.slnews.mobile`, code 79 at the latest refresh;
+  this document is a 2026-11-12 snapshot)
 - `SLNews-Web` — Next.js admin/API (`a9e24af` line)
 - `SLNewsAPIScapper` — Express scraper
 

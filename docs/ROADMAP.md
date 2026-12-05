@@ -1,6 +1,6 @@
 # SLNews platform roadmap — backend first
 
-Owner: platform (mobile + backend). Last updated: 2026-10-16.
+Owner: platform (mobile + backend). Last updated: 2026-12-05.
 
 Scope: turn the Flutter app's device-local reader state into **account-scoped,
 cross-device state**, and remove the last shared-secret from the mobile client.
@@ -24,7 +24,7 @@ branch, conventional commits and a PR. Local gates before pushing are
 | --- | --- |
 | Scraper API consumed as a real content source (`/v1/news`, 43 tests) | `lib/core/data/sources/sl_news_api_source.dart` |
 | Clerk identity in the app behind `AuthRepository` (beta SDK isolated) | `lib/core/data/auth/clerk_auth_repository.dart` |
-| Offline-first content pipeline + 925 app tests | `flutter analyze`, `flutter test` (code 79) |
+| Offline-first content pipeline + 927 app tests | `flutter analyze`, `flutter test` (code 79) |
 
 | Missing | Consequence today |
 | --- | --- |
@@ -128,7 +128,7 @@ derived from follows plus the notification toggles (persisted and reconciled).
 Still open on this phase: iOS APNs capability, per-segment notification channels
 (only `breaking_news` today), quiet hours and badge counts.
 
-## Status — 2026-10-16, refreshed 2026-11-15
+## Status — refreshed 2026-12-05
 
 | Task | State | Evidence |
 | --- | --- | --- |

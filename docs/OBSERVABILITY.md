@@ -12,13 +12,13 @@ only when `SENTRY_DSN` is set in Vercel).
 
 ---
 
-## What the app reports (once enabled)
+## What the app reports (with `SENTRY_DSN` set)
 
 | Sent fronted data | Not sent |
 | --- | --- |
 | Dart/Flutter uncaught exceptions with stack traces | IP address (`sendDefaultPii: false`; also disable IP storage in the project — see below) |
 | Native Android crashes (Sentry Android SDK, auto-init) | User email, name or account id (no `Sentry.setUser`) |
-| App version (`slnews-mobile@1.0.0+2`), environment | Screenshots, view hierarchy, request bodies |
+| App version (`slnews-mobile@1.0.0+79`), environment | Screenshots, view hierarchy, request bodies |
 | Breadcrumbs (navigation, lifecycle) | Reading, search or saved-story content |
 | A bootstrap failure ticket if the app cannot start | Advertising identifiers |
 

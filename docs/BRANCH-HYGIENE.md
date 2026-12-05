@@ -60,8 +60,9 @@ Branches without a merged PR may contain unmerged work.
 - Quarterly: audit protected-branch rules and required checks.
 - After each release: prune remote refs and remove temporary release branches.
 
-## Current state
+## Current state (2026-12-05)
 
-The 2026-11-27 audit counted 32 local and 62 remote-tracking branches. No bulk
-deletion was performed by the audit because destructive branch operations need a
-human confirmation. Use the policy above; target fewer than 20 branches.
+1 local branch and 39 remote-tracking refs, after deleting the merged release and
+verification branches. The remaining remote branches are mostly November feature
+branches whose PRs were squash-merged or abandoned; run the dry-run above before
+deleting them. Target fewer than 20 remote branches.

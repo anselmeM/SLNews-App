@@ -1,3 +1,7 @@
+> **Superseded:** this is a historical point-in-time audit. For the current security
+> posture see [SECRET-HYGIENE.md](SECRET-HYGIENE.md) and the current
+> [technical-debt audit](TECH-DEBT-AUDIT-2026-11-27.md).
+
 # Security audit — 2026-11-14
 
 **Scope**

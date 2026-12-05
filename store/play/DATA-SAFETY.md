@@ -154,8 +154,10 @@ Console; no export licence exception is needed for that.
 ## 10. Play App Signing
 
 Enrol with the existing upload key (`android/slnews-release.jks`, `CN=SLNews`), which
-signed `SLNews-1.0.0+61.aab` (68.6 MiB, SHA-256 verified, `jarsigner -verify` passes;
-the certificate is self-signed, which is normal for an upload key). Keep the keystore
+signs every protected-branch AAB (latest release line `1.0.0+79`; `jarsigner -verify`
+passes; the certificate is self-signed, which is normal for an upload key). After
+enrolment, add Play's app-signing SHA-1 to the Android API key or production FCM will
+fail on Play-installed builds. Keep the keystore
 and `key.properties` out of git; CI restores them from `ANDROID_KEYSTORE_BASE64` plus
 `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS`, and fails the
 build rather than produce a debug-signed bundle.

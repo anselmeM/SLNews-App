@@ -22,8 +22,11 @@ security update that requires a major version jump stays open for manual review.
 ## Auto-merge gate
 
 `dependabot-auto-merge.yml` runs from `pull_request_target` with a write token,
-but deliberately does not check out or execute PR code. For a Dependabot **pub**
-patch/minor PR it waits for both:
+but deliberately does not check out or execute PR code. That event is allowed by
+the repository Actions event policy (Settings → Actions → Policies); without it
+the workflow fails at startup with `startup_failure` (see
+[SECRET-HYGIENE.md](SECRET-HYGIENE.md#actions-event-policy-required)). For a
+Dependabot **pub** patch/minor PR it waits for both:
 
 1. `Verify pub dependency update` — the secret-free `Dependency check` workflow
    (`flutter pub get`, format check, analyze, full test suite, coverage ratchet).
@@ -31,6 +34,11 @@ patch/minor PR it waits for both:
 
 Once both are green it squash-merges and deletes the branch. A failure or a
 45-minute timeout leaves the PR open.
+
+Both workflows also enforce **lockfile reproducibility**: they run
+`flutter pub get` and fail if it rewrites `pubspec.lock`. A Dependabot PR that
+ships a lock resolved by a different Flutter version therefore fails until the
+lock is regenerated on the pinned SDK (3.47.7).
 
 Dependabot PR workflows do not receive repository secrets. The AAB is no longer
 built on PRs at all: the `bundle` job in `build-apk.yml` runs on a `master` push
@@ -52,11 +60,15 @@ flutter test --concurrency=4
 
 To accept a new direct minor/patch, update its constraint in `pubspec.yaml`;
 Dependabot will keep it fresh after that. Do not run
-`flutter pub upgrade --major-versions` without reviewing the migration notes:
-the app intentionally holds `xml < 7` because of the
-`clerk_flutter -> flutter_svg -> vector_graphics_compiler` constraint, and
-`flutter_local_notifications`, `cupertino_icons` and other majors need their own
-review.
+`flutter pub upgrade --major-versions` without reviewing the migration notes.
+Deliberately held versions:
+
+- `sentry_flutter` 10.4.0 — 10.6.0+ fail Android release compilation; Dependabot
+  ignores `>= 10.6.0` until upstream fixes it.
+- `flutter_local_notifications` 22.x — major 23 needs `compileSdk 37`, which the
+  current Flutter toolchain does not default to.
+- `xml` 7.0.1 — a `clerk_flutter → flutter_svg → vector_graphics_compiler` cap
+  keeps it below 7.1.0.
 
 ## Failure handling
 

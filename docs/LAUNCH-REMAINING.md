@@ -1,6 +1,6 @@
 # Launch: what is actually left
 
-Status date: **2026-12-05**, `master` at `1cfb929`, version `1.0.0+79`, code 79.
+Status date: **2026-12-05**, version `1.0.0+79`, code 79.
 This supersedes the status lines in [PLAY-STORE-LAUNCH.md](PLAY-STORE-LAUNCH.md)
 where they disagree; the older doc keeps the reasoning and the policy detail.
 
@@ -13,7 +13,7 @@ sign-off. None of it needs a feature.
 | Area | State | Evidence |
 |---|---|---|
 | v1 product | Feature-complete | For You, News, sections, Sports, Following, Search, Saved, reader, alerts, Settings, onboarding |
-| Quality | 925 tests, 82.73 % lines, 9 goldens, analyzer clean, debt allowlist empty | `flutter test … --coverage`, `python scripts/check_app_coverage.py` |
+| Quality | 927 tests, 82.85 % lines, 9 goldens, analyzer clean, debt allowlist empty | `flutter test … --coverage`, `python scripts/check_app_coverage.py` |
 | Signed release pipeline | CI signs only protected-branch builds; R8 shrinking on; `SENTRY_DSN` required | `.github/workflows/build-apk.yml`, `docs/RELEASE-ROLLBACK.md` §3 |
 | Account deletion | Implemented app-side: destructive confirm, local state cleared, sign-out, error surfaced | `lib/features/auth/data/account_deletion_service.dart`, `test/features/auth/account_page_test.dart`, `test/features/settings/legal_and_deletion_test.dart` |
 | Privacy / Terms | Live URLs and in-app rows | `lib/core/config/legal_links.dart`, Settings sections |

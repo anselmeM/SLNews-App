@@ -19,6 +19,10 @@ scoreboard, and a follow/subscription tab.
 > **Release scope:** `1.0.0` is currently an Android release. The iOS project is
 > maintained as source, but it is not part of store releases until an iOS
 > build/signing workflow, APNs configuration, and real-device test pass exist.
+>
+> **Release status:** code-complete for Android 1.0; what remains is Play Console
+> work and the content-rights sign-off — see
+> [docs/LAUNCH-REMAINING.md](docs/LAUNCH-REMAINING.md).
 
 ```
 lib/
@@ -74,7 +78,7 @@ Requirements: Flutter 3.47+ and, for Android, JDK 17 plus the Android SDK.
 # Works on Windows PowerShell 5.1 (what a stock Windows box has) and on 7.
 powershell -NoProfile -File scripts/build_apk.ps1
 
-# one APK per ABI instead of a single fat APK (~74 MiB)
+# one APK per ABI instead of a single fat APK (~79.5 MiB)
 powershell -NoProfile -File scripts/build_apk.ps1 -SplitPerAbi
 ```
 
@@ -177,13 +181,13 @@ release step (`flutter test integration_test -d <device>`).
 Current technical-debt snapshot:
 [`docs/TECH-DEBT-AUDIT-2026-11-27.md`](docs/TECH-DEBT-AUDIT-2026-11-27.md).
 
-### Verified on this machine (2026-12-03)
+### Verified on this machine (2026-12-05)
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
 | `dart format --set-exit-if-changed lib test` | 374 files, 0 changed |
-| `flutter test test/core test/contracts test/data test/features test/sync test/push test/security --coverage` | 925 tests, all passed; **82.73 %** line coverage (floor 75.5 %) |
+| `flutter test test/core test/contracts test/data test/features test/sync test/push test/security --coverage` | 927 tests, all passed; **82.85 %** line coverage (floor 75.5 %) |
 | `python scripts/check_app_coverage.py` | passes: per-file floors and the 800-line file budget |
 | `flutter test test/golden` | 9 golden renders, all passed |
 | `scripts/smoke_api.ps1` | health ok · unauthenticated `/v1/news` correctly 401 |
