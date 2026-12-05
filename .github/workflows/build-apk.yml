@@ -235,15 +235,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload APK R8 mapping
-        if: github.event_name != 'pull_request' && steps.changes.outputs.docs_only != 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: slnews-apk-r8-mapping
-          path: build/app/outputs/mapping/release/mapping.txt
-          if-no-files-found: error
-          retention-days: 30
-
   bundle:
     name: Build release app bundle
     # Runs only after the APK gate on the same commit succeeds, so a bundle can
