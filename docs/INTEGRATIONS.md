@@ -340,7 +340,7 @@ browser — a failed verification never breaks the app.
    Domains, then create the DNS records Vercel shows at the registrar. Confirm
    `https://slnews.sl/privacy` loads.
 2. **Move Clerk to the production instance** on that domain (see
-   [`LAUNCH-REMAINING.md`](LAUNCH-REMAINING.md) B10).
+   the internal launch notes).
 3. **Confirm the verification file:**
    ```bash
    curl -s https://slnews.sl/.well-known/assetlinks.json | jq .

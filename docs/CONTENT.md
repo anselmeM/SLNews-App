@@ -6,7 +6,7 @@ Rights posture, decision record and the public content-policy copy.
 
 Status: **Option A adopted 2026-11-23** (excerpt + link-out, implemented in code);
 legal review, permission register and robots policy remain · Owner: product/legal
-Related: [LAUNCH-REMAINING.md](LAUNCH-REMAINING.md), [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md)
+
 
 ### 1. What we actually publish (audit)
 
@@ -98,7 +98,7 @@ Drop aggregation; publish own reporting, government releases, and clearly licens
 
 ### 4. Recommendation
 
-**Take C.** Ship link-out-first, start outreach now with the template in [CONTENT-OUTREACH.md](CONTENT-OUTREACH.md), and treat `licensed` as an upgrade per publisher. This matches the product's actual differentiator (a fast, offline-first Sierra Leonean reader) without betting the launch on unsigned full-text reproduction.
+**Take C.** Ship link-out-first, start outreach now with the template in the internal outreach kit, and treat `licensed` as an upgrade per publisher. This matches the product's actual differentiator (a fast, offline-first Sierra Leonean reader) without betting the launch on unsigned full-text reproduction.
 
 Per-source disposition at launch:
 
