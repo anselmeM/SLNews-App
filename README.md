@@ -29,7 +29,7 @@ flutter test
 
 ## Documentation
 
-See [docs/README.md](docs/README.md).
+Internal only; not published in this repository.
 
 ## Security
 
