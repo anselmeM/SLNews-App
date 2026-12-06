@@ -1,16 +1,14 @@
 name: Build APK
 
-# PRs, and pushes to the protected default branches. Tags deliberately do NOT
-# trigger anything: a tag can be pointed at an arbitrary commit, and checking out
-# that commit with the signing key in scope would let any tag-pusher produce a
-# signed, unreviewed release. Releases are cut from a protected branch commit
-# that already passed this gate.
+# Pull requests, and manual dispatch for release bundles. Tags deliberately do
+# NOT trigger anything: a tag can be pointed at an arbitrary commit, and checking
+# out that commit with the signing key in scope would let any tag-pusher produce a
+# signed, unreviewed release. Releases are cut from a protected branch commit that
+# already passed this gate.
+#
+# There is no master-push trigger: the PR run validates the identical tree, so a
+# second build after merge only duplicated the most expensive job.
 on:
-  push:
-    branches: [master, main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   pull_request:
   workflow_dispatch:
 
