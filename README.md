@@ -38,3 +38,7 @@ flow for this repository rather than a public issue.
 
 This repository contains no production secrets. Local configuration and signing
 files are git-ignored.
+
+## License
+
+Proprietary; all rights reserved. See [LICENSE](LICENSE).
