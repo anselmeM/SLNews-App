@@ -7,7 +7,11 @@ name: Integration smoke
 #
 #   flutter test integration_test -d <android-device-id>
 on:
-  pull_request:
+  # Compile-check only. It used to run on every PR touching lib/**, which was
+  # the second-largest consumer of runner minutes; the device run remains the
+  # release step documented below. Keep it on master so the harness cannot rot.
+  push:
+    branches: [master]
     paths:
       - 'lib/**'
       - 'integration_test/**'
