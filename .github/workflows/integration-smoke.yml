@@ -7,18 +7,11 @@ name: Integration smoke
 #
 #   flutter test integration_test -d <android-device-id>
 on:
-  # Compile-check only. It used to run on every PR touching lib/**, which was
-  # the second-largest consumer of runner minutes; the device run remains the
-  # release step documented below. Keep it on master so the harness cannot rot.
-  push:
-    branches: [master]
-    paths:
-      - 'lib/**'
-      - 'integration_test/**'
-      - 'android/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - '.github/workflows/integration-smoke.yml'
+  # Compile-check only, and weekly: it exists to keep the device-smoke harness
+  # from rotting, not to gate every PR (it was the second-largest consumer of
+  # runner minutes). The device run remains the release step documented below.
+  schedule:
+    - cron: '0 5 * * 1'
   workflow_dispatch:
 
 permissions:

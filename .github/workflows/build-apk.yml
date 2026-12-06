@@ -241,9 +241,10 @@ jobs:
     # never be produced from an unvalidated commit. No tag builds: see the
     # workflow header.
     needs: build
-    if: >-
-      github.event_name == 'push' &&
-      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    # Signed release bundles are produced on demand only. Building one after
+    # every merge cost ~10 runner minutes each without producing a release;
+    # dispatch the workflow when a bundle is actually needed.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
