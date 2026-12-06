@@ -2,20 +2,12 @@ name: Visual regression
 
 # Goldens are renderer-dependent, so they are not part of the main Linux gate.
 # The repository's baseline PNGs are generated on Windows; this job keeps the
-# same host and runs only when UI/assets/goldens change. It is a real gate for
-# the files it touches, not a substitute for a device screenshot review.
+# same host. Windows runners bill at 2x, so it runs only when a maintainer adds
+# the `visual` label to a PR, or on manual dispatch. Add the label for UI work
+# that must be reviewed before merge.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-    paths:
-      - 'lib/**'
-      - 'assets/**'
-      - 'test/golden/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - '.github/workflows/golden-regression.yml'
-  push:
-    branches: [master]
     paths:
       - 'lib/**'
       - 'assets/**'
@@ -35,10 +27,9 @@ concurrency:
 jobs:
   goldens:
     name: Render golden screens
-    # Windows runners bill at 2x and this job is the most expensive per minute.
-    # On PRs, run it when a maintainer adds the `visual` label; always on master
-    # and manual dispatch. Add the label for UI work that must be reviewed
-    # before merge.
+    # Windows runners bill at 2x and this is the most expensive job per minute.
+    # It runs only when a maintainer adds the `visual` label to the PR, or on
+    # manual dispatch.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'visual')
     runs-on: windows-latest
     timeout-minutes: 20

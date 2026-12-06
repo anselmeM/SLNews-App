@@ -36,14 +36,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # The lock must be reproducible on the pinned SDK; a Dependabot lock from
+      # another Flutter version fails here.
+      - name: Verify lockfile is reproducible
+        run: git diff --exit-code -- pubspec.lock
+
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze
         run: flutter analyze
 
-      - name: Test with coverage
-        run: flutter test test/core test/data test/features test/sync test/push --coverage --concurrency=4
-
-      - name: Enforce app quality gates
-        run: python3 scripts/check_app_coverage.py
+      # The full test suite already runs in the required APK gate on the same
+      # PR; running it twice was pure duplication.
