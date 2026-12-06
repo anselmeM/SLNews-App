@@ -1,7 +1,6 @@
 # Play Store listing assets
 
-Launch gates and the remaining owner actions live in
-[LAUNCH-REMAINING.md](../../docs/LAUNCH-REMAINING.md).
+Launch gates and the remaining owner actions live in the internal launch tracker.
 
 Everything the Play Console asks for, generated from one script so a brand tweak is
 a rerun rather than a dozen hand-edited PNGs.

@@ -101,7 +101,7 @@ the fallback carries the visual identity: the **owned category illustration** in
 (dark base, category accent, white geometric motif), with the publisher wordmark on
 a bottom scrim. Unknown categories use the deterministic gradient keyed by the
 category hue, then by story id. Do not introduce stock photography or publisher
-images without a recorded permission in `docs/CONTENT-OUTREACH.md`.
+images without a recorded permission in the internal publisher register.
 
 ## Rules
 

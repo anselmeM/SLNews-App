@@ -104,3 +104,6 @@ android/app/.gs-*.tmp
 # Internal notes — local only, never commit
 /INTERNAL.md
 /.internal/
+
+# Internal documentation — local only
+/docs/internal/
